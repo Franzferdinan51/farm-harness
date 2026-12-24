@@ -1,7 +1,7 @@
 {
   "name": "farm-harness",
-  "version": "0.2.0",
-  "description": "Barebones AI harness for gardeners, homesteaders and farmers. Local-first, OpenAI-compatible, farm-only tools — no code editing, no shell, no browser.",
+  "version": "0.3.0",
+  "description": "Barebones AI harness for gardeners, homesteaders and farmers. Local-first, OpenAI-compatible, 58 farm-only tools — no code editing, no shell, no browser — with a full-screen TUI, token usage, grow-room calculators, photo diagnosis and optional CannaAI integration.",
   "type": "module",
   "bin": {
     "farm-harness": "bin/farm.mjs",
@@ -11,13 +11,15 @@
   "exports": {
     ".": "./src/agent.js",
     "./tools": "./src/tools.js",
-    "./client": "./src/client.js"
+    "./client": "./src/client.js",
+    "./tui": "./src/tui.js",
+    "./config": "./src/config.js"
   },
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test test/agent.test.js test/tools.test.js test/stream.test.js test/live.test.js",
+    "test": "node --test test/agent.test.js test/tools.test.js test/stream.test.js test/enhancements.test.js test/live.test.js",
     "test:live": "LIVE=1 node --test test/live.test.js",
     "doctor": "node bin/farm.mjs doctor",
     "start": "node bin/farm.mjs"
@@ -26,10 +28,13 @@
     "farm",
     "garden",
     "homestead",
+    "grow-room",
+    "vpd",
     "ai-agent",
     "harness",
     "lm-studio",
-    "openai-compatible"
+    "openai-compatible",
+    "tui"
   ],
   "license": "MIT",
   "dependencies": {}

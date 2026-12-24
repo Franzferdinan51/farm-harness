@@ -5,6 +5,13 @@
 import { ToolError } from "./util.js";
 import { SYSTEM_PROMPT } from "./prompts.js";
 import { buildToolRegistry } from "./tools.js";
+import { createUsage, addUsage, addCall, normalizeUsage, estimateTokens } from "./usage.js";
+
+function cancelled() {
+  const err = new ToolError("Cancelled", "aborted");
+  err.aborted = true;
+  return err;
+}
 
 export async function runAgent({
   client,
@@ -15,7 +22,9 @@ export async function runAgent({
   onEvent = null,
   systemPrompt = SYSTEM_PROMPT,
   temperature = 0.2,
+  signal = null,
 }) {
+  const startedAt = Date.now();
   const tools = registry || buildToolRegistry();
   const definitions = tools.definitions();
   const messages = [
@@ -25,19 +34,65 @@ export async function runAgent({
   ];
 
   const toolCallLog = [];
+  const usage = createUsage();
   let steps = 0;
 
+  const checkAbort = () => {
+    if (signal?.aborted) throw cancelled();
+  };
+
   while (steps < maxSteps) {
+    checkAbort();
     steps++;
-    onEvent?.({ type: "step", step: steps });
-    const message =
-      typeof client.chatStream === "function"
-        ? await client.chatStream(messages, {
-            tools: definitions,
-            temperature,
-            onToken: (text) => onEvent?.({ type: "token", text }),
-          })
-        : await client.chat(messages, { tools: definitions, temperature });
+    onEvent?.({ type: "step", step: steps, maxSteps });
+
+    let stepUsage = null;
+    const onUsage = (u) => {
+      const norm = normalizeUsage(u);
+      if (norm) stepUsage = norm;
+    };
+    let message;
+    try {
+      message =
+        typeof client.chatStream === "function"
+          ? await client.chatStream(messages, {
+              tools: definitions,
+              temperature,
+              onToken: (text) => onEvent?.({ type: "token", text }),
+              onUsage,
+              signal,
+            })
+          : await client.chat(messages, { tools: definitions, temperature, signal });
+    } catch (err) {
+      if (err?.aborted || err?.code === "aborted" || signal?.aborted) {
+        const e = cancelled();
+        e.usage = usage;
+        e.toolCalls = toolCallLog;
+        throw e;
+      }
+      throw err;
+    }
+    if (!stepUsage && message.usage) stepUsage = normalizeUsage(message.usage);
+
+    if (stepUsage) {
+      addUsage(usage, stepUsage);
+      addCall(usage);
+    } else {
+      // Server didn't report usage: estimate so the status line is still honest (~ marked).
+      const promptText = messages.map((m) => (typeof m.content === "string" ? m.content : "")).join("\n");
+      const completionText =
+        typeof message.content === "string"
+          ? message.content
+          : JSON.stringify(message.tool_calls || "");
+      addUsage(usage, {
+        promptTokens: estimateTokens(promptText),
+        completionTokens: estimateTokens(completionText),
+        estimated: true,
+      });
+      addCall(usage);
+    }
+    onEvent?.({ type: "usage", usage: { ...usage }, stepUsage });
+
     if (message.tool_calls?.length) {
       messages.push({
         role: "assistant",
@@ -45,6 +100,7 @@ export async function runAgent({
         tool_calls: message.tool_calls,
       });
       for (const call of message.tool_calls) {
+        checkAbort();
         const name = call.function?.name || "";
         let args = {};
         try {
@@ -52,7 +108,8 @@ export async function runAgent({
         } catch {
           args = {};
         }
-        onEvent?.({ type: "tool_call", name, args });
+        onEvent?.({ type: "tool_call", name, args, id: call.id });
+        const t0 = Date.now();
         let result;
         try {
           result = await tools.call(name, args);
@@ -63,8 +120,9 @@ export async function runAgent({
             code: err?.code || "tool_error",
           };
         }
-        toolCallLog.push({ name, args, result });
-        onEvent?.({ type: "tool_result", name, args, result });
+        const ms = Date.now() - t0;
+        toolCallLog.push({ name, args, result, ms });
+        onEvent?.({ type: "tool_result", name, args, result, ms, id: call.id });
         messages.push({
           role: "tool",
           tool_call_id: call.id,
@@ -78,9 +136,12 @@ export async function runAgent({
     if (!answer.trim()) {
       throw new ToolError("Model returned no content and no tool calls", "empty_response");
     }
-    return { answer, steps, toolCalls: toolCallLog, messages };
+    return { answer, steps, toolCalls: toolCallLog, messages, usage, elapsedMs: Date.now() - startedAt };
   }
-  throw new ToolError(`Agent stopped: exceeded ${maxSteps} tool steps without a final answer`, "max_steps");
+  const err = new ToolError(`Agent stopped: exceeded ${maxSteps} tool steps without a final answer`, "max_steps");
+  err.usage = usage;
+  err.toolCalls = toolCallLog;
+  throw err;
 }
 
 /** Convenience one-shot: build a client from env, run one prompt. */

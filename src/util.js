@@ -7,12 +7,15 @@ export class ToolError extends Error {
   }
 }
 
-export async function fetchJson(url, { timeoutMs = 15000, headers = {} } = {}) {
+export async function fetchJson(url, { timeoutMs = 15000, headers = {}, method = "GET", body = undefined } = {}) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    const res = await fetch(url, { signal: ctrl.signal, headers });
-    if (!res.ok) throw new ToolError(`HTTP ${res.status} from ${url}`, "http_error");
+    const res = await fetch(url, { method, body, signal: ctrl.signal, headers });
+    if (!res.ok) {
+      const detail = await res.text().catch(() => "");
+      throw new ToolError(`HTTP ${res.status} from ${url}${detail ? `: ${detail.slice(0, 160)}` : ""}`, "http_error");
+    }
     return await res.json();
   } catch (err) {
     if (err instanceof ToolError) throw err;

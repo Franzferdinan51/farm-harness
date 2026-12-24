@@ -1,226 +1,475 @@
 #!/usr/bin/env node
-// farm-harness — barebones CLI for the Farm Harness.
-//   farm-harness "what should I plant near Huber Heights right now?"
-//   farm-harness exec --json "diagnose my tomato leaves..."
-//   farm-harness repl
-//   farm-harness tools
-//   farm-harness doctor
-//   farm-harness journal list | farm-harness journal add --title "..." --type observation
+// Farm Harness CLI — TUI, one-shot exec, REPL, tools, doctor, config, journal.
+// Zero dependencies, Node >= 20, ESM. Farm-only agent: no shell, no file
+// editing, no browser. See README.md and docs/ARCHITECTURE.md.
 
-import { createInterface } from "node:readline";
-import { LLMClient, defaultConfig } from "../src/client.js";
+import process from "node:process";
+import { resolveConfig, configPath, loadConfig, CONFIG_KEYS, setConfigValue, unsetConfigValue, coerceConfigValue } from "../src/config.js";
+import { LLMClient } from "../src/client.js";
 import { runAgent } from "../src/agent.js";
-import { buildToolRegistry } from "../src/tools.js";
-import { journalPath, addEntry, listEntries, journalSummary } from "../src/journal-store.js";
-import { geocode, weatherForecast, frostDates } from "../src/tools/weather.js";
+import { buildToolRegistry, TOOL_CATEGORIES } from "../src/tools.js";
+import { journalPath, addEntry, listEntries, journalSummary, getEntry, searchEntries } from "../src/journal-store.js";
+import { parseFlags } from "../src/cli-flags.js";
+import { runDoctor } from "../src/doctor.js";
+import {
+  formatTools,
+  formatDoctor,
+  formatJournalList,
+  formatJournalSummary,
+  formatJournalDetails,
+} from "../src/format.js";
+import { createTheme, colorEnabled } from "../src/theme.js";
+import { formatUsage, formatDuration } from "../src/usage.js";
+import { runTui } from "../src/tui.js";
+import { runRepl } from "../src/repl.js";
+import { VERSION, APP_NAME } from "../src/version.js";
 
-const HELP = `farm-harness — AI harness for gardeners, homesteaders & farmers
+const KNOWN_COMMANDS = new Set(["exec", "repl", "tools", "doctor", "journal", "config", "help", "version"]);
 
-Usage:
-  farm-harness                       Launch the interactive TUI (terminal)
-  farm-harness "<prompt>"            Ask once and print the answer
-  farm-harness exec [--json] "<prompt>"
-  farm-harness repl                  Interactive session (TUI on a terminal)
-  farm-harness tools                 List the farm tools
-  farm-harness doctor                Check model endpoint + live data sources
-  farm-harness journal list [--type observation] [--plot "Bed 3"] [--limit 20]
-  farm-harness journal summary
-  farm-harness journal add --title "..." [--type observation] [--plot "Bed 3"] [--crop tomato] [--details "..."]
+const USAGE = `Usage:
+  farm-harness                         Launch the full-screen TUI (on a terminal)
+  farm-harness "<prompt>"              Ask once and print the answer
+  farm-harness exec [--json] [--quiet] "<prompt>"
+                                       Headless mode (JSON includes tool-call names, trace and usage)
+  farm-harness repl [--plain]          Interactive session (TUI on a terminal, plain REPL when piped)
+  farm-harness tools [--search t] [--category c] [--json]
+                                       List the farm tools (grouped by category)
+  farm-harness doctor [--json]         Check model endpoint, config, journal and live data sources
+  farm-harness config list|get|set|unset|path [key] [value]
+                                       Persistent settings in ~/.farm-harness/config.json
+  farm-harness journal list|summary|add|search|show [options]
+                                       Local farm journal (JSON file, no server)
+
+Global flags (all commands):
+  --model <id>          Override the model (default: auto-discover a loaded chat model)
+  --base-url <url>      OpenAI-compatible endpoint (default http://127.0.0.1:1234/v1)
+  --max-steps <n>       Tool-step budget per question (default 8)
+  --temperature <n>     Sampling temperature (default 0.2)
+  --timeout <ms>        LLM request timeout (default 120000)
+  --vision-model <id>   Vision model for diagnose_photo
+  --cannaai <url>       CannaAI instance URL for the connector
+  --place "<place>"     Default place for /weather, /alerts, /frost, /soil
+  --units fahrenheit|celsius
+  --no-color            Disable colour  ·  --quiet: no tool/usage chatter on stderr
+
+Journal options:
+  journal list    [--type t] [--plot p] [--crop c] [--since YYYY-MM-DD] [--search q] [--limit n] [--json]
+  journal add     [--title "…"] [--type planting|harvest|note|…] [--plot p] [--crop c] [--details "…"] [--date YYYY-MM-DD] [--json]
+  journal summary [--json]
+  journal search  "<query>" [--json]
+  journal show    <id> [--json]
 
 Environment:
-  FARM_BASE_URL   OpenAI-compatible endpoint (default http://127.0.0.1:1234/v1, LM Studio)
-  FARM_MODEL      Model id (default: auto-discover first loaded chat model)
-  FARM_API_KEY    API key, if the endpoint needs one
-  FARM_JOURNAL    Path to the local journal JSON (default ~/.farm-harness/journal.json)
-  FARM_MAX_STEPS  Tool-step budget per question (default 8)
-`;
+  FARM_BASE_URL, FARM_MODEL, FARM_API_KEY, FARM_TIMEOUT_MS, FARM_MAX_STEPS,
+  FARM_TEMPERATURE, FARM_UNITS, FARM_PLACE, FARM_VISION_MODEL,
+  FARM_CANNAAI_URL, FARM_CANNAAI_TOKEN, FARM_JOURNAL, FARM_CONFIG, FARM_HISTORY
 
-import { parseFlags } from "../src/cli-flags.js";
-import { runTui } from "../src/tui.js";
+Precedence: CLI flags > environment > ~/.farm-harness/config.json > defaults.
+Secrets are never written to the config file — put the API key in FARM_API_KEY.`;
 
-function makeClient() {
-  const cfg = defaultConfig();
-  return { client: new LLMClient(cfg), cfg };
+const JOURNAL_USAGE = `Usage: farm-harness journal <command>
+
+Commands:
+  list     [--type t] [--plot p] [--crop c] [--since YYYY-MM-DD] [--search q] [--limit n] [--json]
+  summary  [--json]
+  add      --title "…" [--type planting|water|harvest|pest|note|…] [--plot p] [--crop c]
+           [--details "…"] [--date YYYY-MM-DD] [--json]
+  search   "<query>" [--json]
+  show     <id> [--json]
+
+The journal is a local JSON file (default ~/.farm-harness/journal.json, FARM_JOURNAL overrides).`;
+
+const CONFIG_USAGE = `Usage: farm-harness config <command>
+
+  list                     Show config file path and every known key
+  get <key>                Show the effective value of a key
+  set <key> <value>        Validate and save a value to ~/.farm-harness/config.json
+  unset <key>              Remove a key from the config file
+  path                     Print the config file path
+
+Keys: ${Object.keys(CONFIG_KEYS).join(", ")}
+Secrets are never stored here — the API key stays in FARM_API_KEY.`;
+
+function out(s = "") {
+  process.stdout.write(s + "\n");
 }
 
-/** Launch the TUI on a real terminal; fall back to the readline REPL when
- *  the terminal can't do raw mode (or when stdout is redirected). */
-async function launchInteractive() {
-  if (process.stdin.isTTY && process.stdout.isTTY) {
-    try {
-      const { client, cfg } = makeClient();
-      await runTui({ client, cfg });
-      return;
-    } catch (err) {
-      console.error(`TUI unavailable (${err.message}); falling back to plain REPL.`);
+function errOut(s = "") {
+  process.stderr.write(s + "\n");
+}
+
+function exitCodeFor(err) {
+  if (err?.aborted || err?.code === "aborted") return 130;
+  return 1;
+}
+
+// ── one-shot ──
+
+async function runOnce(prompt, { cfg, flags, theme }) {
+  const json = Boolean(flags.json);
+  const quiet = Boolean(flags.quiet);
+  const client = new LLMClient(cfg);
+  const t0 = Date.now();
+  try {
+    const result = await runAgent({
+      client,
+      prompt,
+      maxSteps: cfg.maxSteps,
+      temperature: cfg.temperature,
+      onEvent: (ev) => {
+        if (json || quiet) return;
+        if (ev.type === "tool_call") {
+          errOut(theme.dim(`  ↳ ${ev.name}`));
+        } else if (ev.type === "tool_result") {
+          errOut(theme.dim(`    ${ev.result?.ok === false ? "✗" : "✓"} ${ev.name} (${formatDuration(ev.ms)})`));
+        }
+      },
+    });
+    if (json) {
+      const payload = {
+        answer: result.answer,
+        model: client.model || cfg.model || null,
+        steps: result.steps,
+        toolCalls: result.toolCalls.map((t) => t.name),
+        toolTrace: result.toolCalls.map((t) => ({
+          name: t.name,
+          args: t.args,
+          ok: t.result?.ok !== false,
+          error: t.result?.ok === false ? t.result.error : undefined,
+          ms: t.ms,
+        })),
+        usage: result.usage,
+        elapsedMs: result.elapsedMs,
+      };
+      out(JSON.stringify(payload, null, 2));
+    } else {
+      out(result.answer);
+      if (!quiet) {
+        const n = result.toolCalls.length;
+        errOut(
+          theme.dim(
+            `  ✓ ${n} tool call${n === 1 ? "" : "s"} · ${formatDuration(Date.now() - t0)} · ${formatUsage(result.usage)}${result.usage?.estimated ? " (estimated)" : ""}`,
+          ),
+        );
+      }
     }
-  }
-  await repl();
-}
-
-async function runOnce(prompt, { json = false, onEvent = null } = {}) {
-  const { client, cfg } = makeClient();
-  const result = await runAgent({
-    client,
-    prompt,
-    maxSteps: cfg.maxSteps,
-    onEvent: onEvent ?? ((ev) => {
-      if (ev.type === "tool_call") console.error(`  [tool] ${ev.name}(${JSON.stringify(ev.args).slice(0, 120)})`);
-    }),
-  });
-  if (json) {
-    console.log(JSON.stringify({ answer: result.answer, model: client.model, steps: result.steps, toolCalls: result.toolCalls.map((t) => t.name) }, null, 2));
-  } else {
-    console.log(result.answer);
-  }
-  return result;
-}
-
-async function repl() {
-  const { client, cfg } = makeClient();
-  const model = await client.discoverModel().catch(() => null);
-  console.log(`Farm Harness — model: ${model || "(will discover)"} · endpoint: ${cfg.baseUrl}`);
-  console.log("Ask anything about gardening, homesteading, or farming. Type 'exit' to quit.\n");
-  const rl = createInterface({ input: process.stdin, output: process.stdout, prompt: "farm> " });
-  const history = [];
-  rl.on("line", async (line) => {
-    const prompt = line.trim();
-    if (!prompt) return;
-    if (["exit", "quit", ":q"].includes(prompt.toLowerCase())) {
-      rl.close();
-      return;
+    return 0;
+  } catch (err) {
+    if (json) {
+      out(JSON.stringify({ error: err?.message || String(err), code: err?.code || "error" }, null, 2));
+    } else {
+      errOut(theme.red(`✗ ${err?.message || String(err)}`));
     }
-    try {
-      const result = await runAgent({
-        client,
-        prompt,
-        history,
-        maxSteps: cfg.maxSteps,
-        onEvent: (ev) => {
-          if (ev.type === "tool_call") console.error(`  [tool] ${ev.name}`);
-        },
-      });
-      console.log(`\n${result.answer}\n`);
-      history.push({ role: "user", content: prompt }, { role: "assistant", content: result.answer });
-    } catch (err) {
-      console.error(`Error: ${err.message}`);
-    }
-    rl.prompt();
-  });
+    return exitCodeFor(err);
+  }
 }
 
-async function doctor() {
-  const { client, cfg } = makeClient();
-  console.log(`Farm Harness doctor — Node ${process.version}`);
-  const checks = [];
-  try {
-    await client.ping();
-    checks.push(["LLM endpoint reachable", cfg.baseUrl, true]);
-  } catch (err) {
-    checks.push(["LLM endpoint reachable", err.message, false]);
+// ── commands ──
+
+async function cmdDoctor(cfg, flags, theme) {
+  const client = new LLMClient(cfg);
+  const result = await runDoctor(cfg, client, { place: cfg.place || "Huber Heights, Ohio" });
+  if (flags.json) out(JSON.stringify(result, null, 2));
+  else out(formatDoctor(result));
+  return result.ok ? 0 : 1;
+}
+
+function cmdTools(cfg, flags, positional, theme) {
+  const registry = buildToolRegistry({ config: cfg });
+  const search = String(flags.search || "").trim();
+  const category = String(flags.category || "").trim().toLowerCase();
+  if (flags.json) {
+    const list = registry.list
+      .filter((t) => !category || t.category === category)
+      .filter((t) => !search || t.name.includes(search.toLowerCase()) || t.description.toLowerCase().includes(search.toLowerCase()));
+    if (category && !TOOL_CATEGORIES[category]) {
+      errOut(`Unknown category "${category}". Categories: ${Object.keys(TOOL_CATEGORIES).join(", ")}`);
+      return 1;
+    }
+    out(JSON.stringify({ count: list.length, categories: TOOL_CATEGORIES, tools: list.map((t) => ({ name: t.name, category: t.category, description: t.description, parameters: t.parameters })) }, null, 2));
+    return 0;
   }
-  try {
-    const model = await client.discoverModel();
-    checks.push(["Model discovered", model, true]);
-  } catch (err) {
-    checks.push(["Model discovered", err.message, false]);
+  if (search) {
+    const list = registry.list.filter(
+      (t) =>
+        (!category || t.category === category) &&
+        (t.name.toLowerCase().includes(search.toLowerCase()) ||
+          t.description.toLowerCase().includes(search.toLowerCase()) ||
+          t.category.includes(search.toLowerCase())),
+    );
+    if (!list.length) {
+      errOut(`No tools match "${search}"${category ? ` in category ${category}` : ""}.`);
+      return 1;
+    }
+    out(formatTools(list, {}));
+    return 0;
   }
+  out(formatTools(registry.list, { category: category || "" }));
+  return 0;
+}
+
+function sourceOf(env, file, key, envKey) {
+  if (env[envKey] !== undefined && env[envKey] !== "") return "env";
+  if (key in file) return "config";
+  return "default";
+}
+
+function cmdConfig(flags, positional, env, theme) {
+  const sub = String(positional[1] || "list").toLowerCase();
+  const key = positional[2];
+  const value = positional.slice(3).join(" ");
+  const path = configPath(env);
+  const { values: file } = loadConfig(env, path);
+  const cfg = resolveConfig({ env, flags });
+  const json = Boolean(flags.json);
   try {
-    const g = await geocode("Huber Heights, Ohio");
-    const first = g.results[0];
-    checks.push(["Geocoding (Open-Meteo)", first ? `${first.name} ${first.latitude},${first.longitude}` : "no results", Boolean(first)]);
+    if (sub === "path") {
+      if (json) out(JSON.stringify({ path }));
+      else out(path);
+      return 0;
+    }
+    if (sub === "list") {
+      const rows = Object.keys(CONFIG_KEYS).map((k) => ({
+        key: k,
+        value: cfg[k] !== undefined ? cfg[k] : null,
+        fileValue: k in file ? file[k] : null,
+        source: sourceOf(env, file, k, {
+          baseUrl: "FARM_BASE_URL",
+          model: "FARM_MODEL",
+          timeoutMs: "FARM_TIMEOUT_MS",
+          maxSteps: "FARM_MAX_STEPS",
+          temperature: "FARM_TEMPERATURE",
+          units: "FARM_UNITS",
+          place: "FARM_PLACE",
+          visionModel: "FARM_VISION_MODEL",
+          cannaaiUrl: "FARM_CANNAAI_URL",
+        }[k] || ""),
+        label: CONFIG_KEYS[k].label,
+      }));
+      if (json) out(JSON.stringify({ path, keys: rows }, null, 2));
+      else {
+        out(`config file: ${path}${Object.keys(file).length ? "" : "  (not created yet — defaults in use)"}`);
+        for (const r of rows) {
+          const display = r.value === "" || r.value === null ? "(empty)" : String(r.value);
+          out(`  ${r.key.padEnd(12)} ${display}  [${r.source}]`);
+        }
+        out(`\nEdit with: farm-harness config set <key> <value>  ·  API key goes in FARM_API_KEY, never in this file.`);
+      }
+      return 0;
+    }
+    if (sub === "get") {
+      if (!key || !CONFIG_KEYS[key]) {
+        errOut(`Unknown config key "${key || ""}". Keys: ${Object.keys(CONFIG_KEYS).join(", ")}`);
+        return 1;
+      }
+      const v = cfg[key];
+      if (json) out(JSON.stringify({ key, value: v === undefined ? null : v, source: sourceOf(env, file, key, "") }));
+      else out(v === "" || v === undefined || v === null ? "(empty)" : String(v));
+      return 0;
+    }
+    if (sub === "set") {
+      if (!key || value === "") {
+        errOut("Usage: farm-harness config set <key> <value>");
+        return 1;
+      }
+      const coerced = coerceConfigValue(key, value);
+      const res = setConfigValue(key, coerced, env);
+      if (json) out(JSON.stringify(res));
+      else out(`Saved ${key} = ${coerced} → ${res.path}`);
+      return 0;
+    }
+    if (sub === "unset") {
+      if (!key) {
+        errOut("Usage: farm-harness config unset <key>");
+        return 1;
+      }
+      const res = unsetConfigValue(key, env);
+      if (json) out(JSON.stringify(res));
+      else out(res.removed ? `Removed ${key} from ${res.path}` : `${key} was not set in ${res.path}`);
+      return 0;
+    }
+    errOut(`Unknown config command "${sub}".\n\n${CONFIG_USAGE}`);
+    return 1;
   } catch (err) {
-    checks.push(["Geocoding (Open-Meteo)", err.message, false]);
+    errOut(`✗ ${err.message}`);
+    return 1;
   }
-  try {
-    const w = await weatherForecast(40.709145, -84.19532, { days: 3 });
-    checks.push(["Weather forecast (Open-Meteo)", `current ${w.current?.temperature}${w.current?.unit}, ${w.daily.length} days`, true]);
-  } catch (err) {
-    checks.push(["Weather forecast (Open-Meteo)", err.message, false]);
-  }
-  try {
-    const z = await frostDates(40.709145, -84.19532);
-    checks.push(["Zone / frost dates (CropGraph)", z.zone ? `zone ${z.zone.zone}, season ${z.seasonDays}d` : z.warning || z.error, Boolean(z.zone)]);
-  } catch (err) {
-    checks.push(["Zone / frost dates (CropGraph)", err.message, false]);
-  }
+}
+
+function cmdJournal(flags, positional) {
+  const sub = String(positional[1] || "help").toLowerCase();
   const jp = journalPath();
-  checks.push(["Journal path", jp, true]);
-  let allOk = true;
-  for (const [name, detail, ok] of checks) {
-    console.log(`${ok ? "✓" : "✗"} ${name}: ${detail}`);
-    if (!ok) allOk = false;
+  const json = Boolean(flags.json);
+  try {
+    if (sub === "list") {
+      const res = listEntries(jp, {
+        type: flags.type || "",
+        plot: flags.plot || "",
+        crop: flags.crop || "",
+        search: flags.search || "",
+        since: flags.since || "",
+        limit: flags.limit ? Number(flags.limit) : 20,
+      });
+      if (json) out(JSON.stringify(res, null, 2));
+      else out(formatJournalList(res));
+      return 0;
+    }
+    if (sub === "summary") {
+      const s = journalSummary(jp);
+      if (json) out(JSON.stringify(s, null, 2));
+      else out(formatJournalSummary(s));
+      return 0;
+    }
+    if (sub === "add") {
+      const title = flags.title || positional.slice(2).join(" ");
+      if (!title) {
+        errOut(`journal add needs a title: farm-harness journal add --title "Planted garlic" [--type planting] [--plot bed-3] [--crop garlic] [--details "…"] [--date YYYY-MM-DD]`);
+        return 1;
+      }
+      const rec = addEntry(jp, {
+        title,
+        type: flags.type || "note",
+        plot: flags.plot || "",
+        crop: flags.crop || "",
+        details: flags.details || "",
+        date: flags.date || undefined,
+      });
+      if (json) out(JSON.stringify(rec, null, 2));
+      else out(`Logged: ${rec.date} [${rec.type}] ${rec.title}${rec.plot ? ` — ${rec.plot}` : ""}${rec.crop ? ` (${rec.crop})` : ""}\nid: ${rec.id}\nfile: ${jp}`);
+      return 0;
+    }
+    if (sub === "search") {
+      const q = flags.query || positional.slice(2).join(" ");
+      if (!q) {
+        errOut('Usage: farm-harness journal search "<query>" [--json]');
+        return 1;
+      }
+      const res = searchEntries(jp, q, { limit: flags.limit ? Number(flags.limit) : 20 });
+      if (json) out(JSON.stringify(res, null, 2));
+      else if (!res.count) out(`No journal entries match "${q}".`);
+      else out(formatJournalList(res));
+      return 0;
+    }
+    if (sub === "show") {
+      const id = positional[2];
+      if (!id) {
+        errOut("Usage: farm-harness journal show <id>");
+        return 1;
+      }
+      const res = getEntry(jp, id);
+      if (json) out(JSON.stringify(res, null, 2));
+      else out(formatJournalDetails(res.entry));
+      return 0;
+    }
+    if (sub === "help" || sub === "--help") {
+      out(JOURNAL_USAGE);
+      return 0;
+    }
+    errOut(`Unknown journal command "${sub}".\n\n${JOURNAL_USAGE}`);
+    return 1;
+  } catch (err) {
+    errOut(`✗ ${err.message}`);
+    return 1;
   }
-  console.log(allOk ? "\nAll core checks passed." : "\nSome checks failed — see above.");
-  return allOk ? 0 : 1;
 }
+
+// ── interactive launch ──
+
+async function launchInteractive({ cfg, flags, theme, forcePlain = false }) {
+  const interactive = Boolean(process.stdin.isTTY && process.stdout.isTTY);
+  if (interactive && !forcePlain && !flags.plain) {
+    try {
+      await runTui({ client: new LLMClient(cfg), cfg });
+      return 0;
+    } catch (err) {
+      errOut(theme.dim(`(full-screen TUI unavailable: ${err?.message || err}; using plain REPL)`));
+    }
+  }
+  await runRepl({ client: new LLMClient(cfg), cfg });
+  return 0;
+}
+
+// ── main ──
 
 async function main() {
   const argv = process.argv.slice(2);
-  const [cmd, ...rest] = argv;
+  const { flags, positional } = parseFlags(argv);
+  const env = process.env;
+  const cfg = resolveConfig({ env, flags });
+  const color = flags["no-color"] ? false : colorEnabled(process.stdout);
+  const theme = createTheme({ color });
 
-  if (!cmd) {
-    // Bare `farm-harness`: launch the TUI on a terminal; print help when piped.
-    if (process.stdin.isTTY && process.stdout.isTTY) {
-      await launchInteractive();
-    } else {
-      console.log(HELP);
-    }
-    return;
+  if (flags.version) {
+    out(VERSION);
+    return 0;
   }
-  if (cmd === "-h" || cmd === "--help" || cmd === "help") {
-    console.log(HELP);
-    return;
-  }
-  if (cmd === "tools") {
-    for (const t of buildToolRegistry().list) console.log(`- ${t.name}: ${t.description}`);
-    return;
-  }
-  if (cmd === "doctor") {
-    process.exitCode = await doctor();
-    return;
-  }
-  if (cmd === "repl") {
-    await launchInteractive();
-    return;
-  }
-  if (cmd === "exec") {
-    const { flags, positional } = parseFlags(rest);
+
+  const cmd = positional[0];
+  if (cmd && !KNOWN_COMMANDS.has(cmd)) {
+    // Bare prompt: farm-harness "what should I plant now?"
     const prompt = positional.join(" ").trim();
     if (!prompt) {
-      console.error('Usage: farm-harness exec [--json] "<prompt>"');
-      process.exitCode = 1;
-      return;
+      out(USAGE);
+      return 1;
     }
-    await runOnce(prompt, { json: Boolean(flags.json) });
-    return;
+    return await runOnce(prompt, { cfg, flags, theme });
   }
-  if (cmd === "journal") {
-    const { flags, positional } = parseFlags(rest.slice(1));
-    const sub = rest[0];
-    const jp = journalPath();
-    if (sub === "list") {
-      console.log(JSON.stringify(listEntries(jp, { type: flags.type || "", plot: flags.plot || "", limit: Number(flags.limit || 20) }), null, 2));
-    } else if (sub === "summary") {
-      console.log(JSON.stringify(journalSummary(jp), null, 2));
-    } else if (sub === "add") {
-      if (!flags.title) {
-        console.error('Usage: farm-harness journal add --title "..." [--type observation] [--plot "Bed 3"] [--crop tomato] [--details "..."]');
-        process.exitCode = 1;
-        return;
+
+  switch (cmd) {
+    case "help":
+      if (positional[1] === "journal") out(JOURNAL_USAGE);
+      else if (positional[1] === "config") out(CONFIG_USAGE);
+      else out(USAGE);
+      return 0;
+    case "version":
+      out(VERSION);
+      return 0;
+    case "doctor":
+      if (flags.help) { out("Usage: farm-harness doctor [--json]\nChecks Node, config, journal path, LLM endpoint, model, geocoding, forecast, zone and optional vision/CannaAI."); return 0; }
+      return await cmdDoctor(cfg, flags, theme);
+    case "tools":
+      if (flags.help) { out("Usage: farm-harness tools [--search <term>] [--category <name>] [--json]"); return 0; }
+      return cmdTools(cfg, flags, positional, theme);
+    case "config":
+      if (flags.help) { out(CONFIG_USAGE); return 0; }
+      return cmdConfig(flags, positional, env, theme);
+    case "journal":
+      if (flags.help) { out(JOURNAL_USAGE); return 0; }
+      return cmdJournal(flags, positional);
+    case "exec": {
+      const prompt = positional.slice(1).join(" ").trim();
+      if (!prompt) {
+        errOut("exec needs a prompt: farm-harness exec [--json] \"<prompt>\"");
+        return 1;
       }
-      console.log(JSON.stringify(addEntry(jp, { title: flags.title, type: flags.type || "note", plot: flags.plot || "", crop: flags.crop || "", details: flags.details || "" }), null, 2));
-    } else {
-      console.error("Usage: farm-harness journal list|summary|add ...");
-      process.exitCode = 1;
+      return await runOnce(prompt, { cfg, flags, theme });
     }
-    return;
+    case "repl":
+      return await launchInteractive({ cfg, flags, theme, forcePlain: Boolean(flags.plain) });
+    case undefined: {
+      if (flags.help) {
+        out(USAGE);
+        return 0;
+      }
+      if (flags.json && !process.stdin.isTTY) {
+        errOut("json output is for exec/doctor/tools/journal/config — not the interactive prompt.");
+        return 1;
+      }
+      return await launchInteractive({ cfg, flags, theme, forcePlain: Boolean(flags.plain) });
+    }
+    default:
+      out(USAGE);
+      return 1;
   }
-  // Bare prompt: farm-harness "question"
-  await runOnce(argv.join(" ").trim());
 }
 
-main().catch((err) => {
-  console.error(`Error: ${err.message}`);
-  process.exitCode = 1;
-});
+main()
+  .then((code) => {
+    if (typeof code === "number") process.exitCode = code;
+  })
+  .catch((err) => {
+    errOut(`✗ ${err?.message || String(err)}`);
+    process.exit(1);
+  });
+
+export { USAGE, JOURNAL_USAGE, CONFIG_USAGE };

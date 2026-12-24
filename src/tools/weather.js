@@ -30,8 +30,8 @@ export async function weatherForecast(lat, lon, { days = 7, units = "fahrenheit"
   const params = new URLSearchParams({
     latitude: String(lat),
     longitude: String(lon),
-    daily: "temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,et0_fao_evapotranspiration,weather_code",
-    current: "temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m",
+    daily: "temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,et0_fao_evapotranspiration,weather_code,uv_index_max,sunrise,sunset",
+    current: "temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,apparent_temperature,dew_point_2m,uv_index,wind_gusts_10m,cloud_cover",
     timezone: "auto",
     forecast_days: String(d),
   });
@@ -47,6 +47,9 @@ export async function weatherForecast(lat, lon, { days = 7, units = "fahrenheit"
     precipitationMm: data.daily.precipitation_sum?.[i] ?? null,
     et0Mm: data.daily.et0_fao_evapotranspiration?.[i] ?? null,
     weatherCode: data.daily.weather_code?.[i] ?? null,
+    uvIndexMax: data.daily.uv_index_max?.[i] ?? null,
+    sunrise: data.daily.sunrise?.[i] ?? null,
+    sunset: data.daily.sunset?.[i] ?? null,
     frostRisk: imperial
       ? data.daily.temperature_2m_min[i] <= 0 // 32F in C
       : data.daily.temperature_2m_min[i] <= 0,
@@ -56,10 +59,15 @@ export async function weatherForecast(lat, lon, { days = 7, units = "fahrenheit"
         time: data.current.time,
         temperature: conv(data.current.temperature_2m),
         unit: imperial ? "F" : "C",
+        apparentTemperature: data.current.apparent_temperature != null ? conv(data.current.apparent_temperature) : null,
+        dewPoint: data.current.dew_point_2m != null ? conv(data.current.dew_point_2m) : null,
         relativeHumidityPct: data.current.relative_humidity_2m,
         precipitationMm: data.current.precipitation,
         windSpeed: data.current.wind_speed_10m, // km/h as returned
         windUnit: "km/h",
+        windGust: data.current.wind_gusts_10m ?? null,
+        uvIndex: data.current.uv_index ?? null,
+        cloudCoverPct: data.current.cloud_cover ?? null,
       }
     : null;
   return {

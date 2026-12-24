@@ -25,13 +25,57 @@ import { taxonLookup, observationSearch } from "./tools/plant.js";
 import { moonPhase, almanacLookup } from "./tools/almanac.js";
 import { historicalWeather, gddHistory, sunInfo } from "./tools/archive.js";
 import { compostRatio, limeCalc, mulchCalc } from "./tools/amendments.js";
+import { vpdCalc, dliCalc, ventilationCalc, growCostCalc, harvestCalc } from "./tools/growroom.js";
+import { diagnosePhoto } from "./tools/vision.js";
+import { cannaaiStatus, cannaaiPlants, cannaaiAlerts } from "./tools/cannaai.js";
+import { resolveConfig } from "./config.js";
 import { journalPath, addEntry, listEntries, journalSummary } from "./journal-store.js";
+
+/** Display names for the tool groups used by `farm-harness tools` and /tools. */
+export const TOOL_CATEGORIES = {
+  weather: "Weather & sky",
+  crops: "Crops & planting",
+  identification: "Plant & pest ID",
+  soil: "Soil & air",
+  diagnosis: "Diagnosis & photo",
+  calculators: "Garden calculators",
+  growroom: "Grow room & harvest",
+  homestead: "Homestead & animals",
+  almanac: "Almanac & moon",
+  journal: "Farm journal",
+  web: "Web",
+  connectors: "Connectors (optional services)",
+};
+
+/** Category for every tool; drives grouped listing. Kept beside the registry so new tools are forced to classify. */
+export const TOOL_CATEGORY_MAP = {
+  geocode: "weather", weather_forecast: "weather", weather_alerts: "weather", frost_dates: "weather",
+  nws_forecast: "weather", nws_observation: "weather", historical_weather: "weather", sun_info: "weather",
+  air_quality: "soil",
+  crop_info: "crops", crop_search: "crops", companions: "crops", planting_plan: "crops",
+  crop_rotation: "crops", rotation_check: "crops", succession: "crops", succession_plan: "crops",
+  pests_for_crop: "crops", pest_info: "crops", pest_intelligence: "crops", beneficials: "crops",
+  beneficial_info: "crops", garden_plan: "crops", gdd_predict: "crops", crop_list: "crops", pair_check: "crops",
+  taxon_lookup: "identification", observation_search: "identification",
+  soil_profile: "soil", soil_moisture: "soil",
+  diagnose_plant: "diagnosis", diagnose_photo: "diagnosis",
+  bed_planner: "calculators", fertilizer_blend: "calculators", gdd_forecast: "calculators",
+  irrigation_advice: "calculators", convert: "calculators", gdd_history: "calculators",
+  compost_ratio: "calculators", lime_calc: "calculators", mulch_calc: "calculators",
+  vpd: "growroom", dli: "growroom", ventilation: "growroom", grow_cost: "growroom", harvest_calc: "growroom",
+  hen_feed: "homestead", animal_red_flags: "homestead",
+  moon_phase: "almanac", almanac_lookup: "almanac",
+  journal_add: "journal", journal_list: "journal", journal_summary: "journal",
+  web_fetch: "web", web_search: "web",
+  cannaai_status: "connectors", cannaai_plants: "connectors", cannaai_alerts: "connectors",
+};
 
 const num = (description) => ({ type: "number", description });
 const str = (description) => ({ type: "string", description });
 
 export function buildToolRegistry(ctx = {}) {
   const jpath = ctx.journalPath || journalPath(ctx.env || process.env);
+  const cfg = ctx.config || resolveConfig({ env: ctx.env || process.env });
   const tools = [
     {
       name: "geocode",
@@ -412,10 +456,131 @@ export function buildToolRegistry(ctx = {}) {
       parameters: { type: "object", properties: { query: str("Search query") }, required: ["query"] },
       handler: (a) => webSearch(a.query),
     },
+    {
+      name: "vpd",
+      description: "Vapour pressure deficit (kPa) from temperature + humidity, with leaf-temperature offset, dew point, and whether it is in the comfortable band for a growth stage. For grow tents, greenhouses and indoor starts.",
+      parameters: {
+        type: "object",
+        properties: {
+          tempF: num("Air temperature in °F"),
+          tempC: num("Air temperature in °C (use instead of tempF)"),
+          humidityPct: num("Relative humidity %"),
+          leafTempOffsetF: num("Leaf surface is this many °F cooler than air (default 2; 0 = air VPD)"),
+          stage: { type: "string", enum: ["seedling", "vegetative", "flowering", "fruiting", "ripening", "general"], description: "Growth stage for the target band" },
+        },
+        required: ["humidityPct"],
+      },
+      handler: (a) => vpdCalc(a),
+    },
+    {
+      name: "dli",
+      description: "Daily light integral (mol/m²/day) from PPFD and hours of light, with reference targets and hours/PPFD needed for a target DLI. For grow lights and indoor starts.",
+      parameters: {
+        type: "object",
+        properties: {
+          ppfd: num("PPFD at canopy top (µmol/m²/s)"),
+          hoursPerDay: num("Hours of light per day (e.g. 16)"),
+          targetDli: num("Optional target DLI (mol/m²/day) to compare against"),
+          crop: str("Optional crop note"),
+        },
+        required: ["ppfd", "hoursPerDay"],
+      },
+      handler: (a) => dliCalc(a),
+    },
+    {
+      name: "ventilation",
+      description: "Ventilation fan sizing for a grow tent, grow room, greenhouse, chicken coop, barn or drying room: room volume, air exchanges per hour, CFM needed and a recommended fan size.",
+      parameters: {
+        type: "object",
+        properties: {
+          lengthFt: num("Length in feet"), widthFt: num("Width in feet"), heightFt: num("Height in feet"),
+          spaceType: { type: "string", enum: ["grow_tent", "grow_room", "greenhouse", "coop", "coop_winter", "barn", "drying_room"], description: "Space type (default grow_tent)" },
+          airChangesPerHour: num("Override the preset air changes per hour"),
+          fanCfm: num("Optional existing fan CFM to check"),
+        },
+        required: ["lengthFt", "widthFt", "heightFt"],
+      },
+      handler: (a) => ventilationCalc(a),
+    },
+    {
+      name: "grow_cost",
+      description: "Electricity and input cost of a grow or brood cycle (watts × hours × days × rate), optionally cost per gram/ounce/pound of yield.",
+      parameters: {
+        type: "object",
+        properties: {
+          watts: num("Equipment draw in watts (light + fans + pumps; sum them)"),
+          hoursPerDay: num("Hours per day on (default 18)"),
+          days: num("Cycle length in days (default 70)"),
+          ratePerKwh: num("Electricity rate $/kWh (default 0.15; check your bill)"),
+          suppliesCost: num("Seed, soil, nutrients, feed and other input cost ($)"),
+          otherKwh: num("Extra kWh not captured by watts (dehumidifier, heater; optional)"),
+          yieldAmount: num("Optional harvested weight"),
+          yieldUnit: { type: "string", enum: ["g", "oz", "lb", "kg"] },
+        },
+        required: ["watts"],
+      },
+      handler: (a) => growCostCalc(a),
+    },
+    {
+      name: "harvest_calc",
+      description: "Harvest estimate: wet-to-dry weight from a dry ratio, yield per plant, and a drying + curing timeline with dates.",
+      parameters: {
+        type: "object",
+        properties: {
+          wetWeight: num("Fresh / wet harvest weight"),
+          wetUnit: { type: "string", enum: ["g", "oz", "lb", "kg"] },
+          dryRatioPct: num("Percent of wet weight that remains after drying (default 22; flowers/buds ~20-25)"),
+          plants: num("Number of plants, for per-plant yield"),
+          dryDays: num("Days of drying (default 12)"),
+          cureWeeks: num("Weeks of curing after drying (default 3)"),
+          harvestDate: str("Harvest date YYYY-MM-DD (default today)"),
+        },
+        required: ["wetWeight"],
+      },
+      handler: (a) => harvestCalc(a),
+    },
+    {
+      name: "diagnose_photo",
+      description: "Diagnose a plant or animal from a PHOTO: local vision model (LM Studio VLM) or a configured CannaAI instance. Accepts a local image path (.jpg/.jpeg/.png/.webp/.gif, max 10 MB), an http(s) image URL, or a data:image URL. Returns a ranked, organic-first possibility list — not a certainty.",
+      parameters: {
+        type: "object",
+        properties: {
+          image: str("Local image path, http(s) URL, or data:image/...;base64 URL"),
+          symptoms: { type: "array", items: { type: "string" }, description: "Optional symptoms you can see or the user reported" },
+          crop: str("Plant or animal name, if known"),
+          notes: str("Context: watering, weather, stage, recent changes"),
+          model: str("Override the vision model id (optional)"),
+          provider: { type: "string", enum: ["auto", "local", "cannaai"], description: "Backend: auto (CannaAI if configured, else local VLM), local, or cannaai" },
+        },
+        required: ["image"],
+      },
+      handler: (a) => diagnosePhoto(a, cfg),
+    },
+    {
+      name: "cannaai_status",
+      description: "Check a local CannaAI instance (grow-room app): health, AI provider availability. Read-only connector — reports honestly if CannaAI is not running.",
+      parameters: { type: "object", properties: {} },
+      handler: () => cannaaiStatus(cfg),
+    },
+    {
+      name: "cannaai_plants",
+      description: "List the plants tracked in a local CannaAI instance (name, stage, health). Read-only connector.",
+      parameters: { type: "object", properties: {} },
+      handler: () => cannaaiPlants(cfg),
+    },
+    {
+      name: "cannaai_alerts",
+      description: "List active alerts from a local CannaAI instance (environment, VPD, sensor, plant alerts). Read-only connector.",
+      parameters: { type: "object", properties: {} },
+      handler: () => cannaaiAlerts(cfg),
+    },
   ];
+
+  for (const t of tools) t.category = TOOL_CATEGORY_MAP[t.name] || "other";
 
   return {
     list: tools,
+    get: (name) => tools.find((t) => t.name === name) || null,
     definitions: () =>
       tools.map((t) => ({
         type: "function",

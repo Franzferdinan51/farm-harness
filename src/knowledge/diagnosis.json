@@ -8,10 +8,27 @@
       "kind": "deficiency",
       "leafAge": "old",
       "pattern": "whole-plant, oldest leaves first",
-      "symptoms": ["yellowing", "pale", "chlorosis", "uniform yellow", "old leaves", "stunted", "thin growth"],
-      "signs": ["Oldest (lower) leaves turn uniformly pale yellow, then brown at edges. Whole plant looks washed out. Growth is slow and sparse."],
-      "firstAid": ["Feed with a balanced organic fertilizer or compost tea at label rates", "Check irrigation — dry soil mimics deficiency", "Do not over-fertilize; a soil test confirms the cause"],
-      "confirm": ["Soil test (nitrate/ammonium)", "Check that new growth is also pale — if new growth is green, it is not nitrogen"],
+      "symptoms": [
+        "yellowing",
+        "pale",
+        "chlorosis",
+        "uniform yellow",
+        "old leaves",
+        "stunted",
+        "thin growth"
+      ],
+      "signs": [
+        "Oldest (lower) leaves turn uniformly pale yellow, then brown at edges. Whole plant looks washed out. Growth is slow and sparse."
+      ],
+      "firstAid": [
+        "Feed with a balanced organic fertilizer or compost tea at label rates",
+        "Check irrigation — dry soil mimics deficiency",
+        "Do not over-fertilize; a soil test confirms the cause"
+      ],
+      "confirm": [
+        "Soil test (nitrate/ammonium)",
+        "Check that new growth is also pale — if new growth is green, it is not nitrogen"
+      ],
       "severity": "moderate",
       "doNot": "Do not apply concentrated fertilizer to dry soil — it burns roots."
     },
@@ -21,10 +38,25 @@
       "kind": "deficiency",
       "leafAge": "old",
       "pattern": "whole-plant, cool or wet soil",
-      "symptoms": ["dark green", "purple", "stunted", "small leaves", "slow growth", "purplish"],
-      "signs": ["Plant stays dark green but stunted, with small leaves. Undersides may flush purple. Common in cold, wet soil."],
-      "firstAid": ["Warm the soil / improve drainage — phosphorus uptake drops in cold soil", "Compost or bone meal at label rates", "Test soil pH — extreme pH locks up phosphorus"],
-      "confirm": ["Soil test for available P and pH"],
+      "symptoms": [
+        "dark green",
+        "purple",
+        "stunted",
+        "small leaves",
+        "slow growth",
+        "purplish"
+      ],
+      "signs": [
+        "Plant stays dark green but stunted, with small leaves. Undersides may flush purple. Common in cold, wet soil."
+      ],
+      "firstAid": [
+        "Warm the soil / improve drainage — phosphorus uptake drops in cold soil",
+        "Compost or bone meal at label rates",
+        "Test soil pH — extreme pH locks up phosphorus"
+      ],
+      "confirm": [
+        "Soil test for available P and pH"
+      ],
       "severity": "moderate",
       "doNot": "Do not acidify or alkalinize soil heavily without a test."
     },
@@ -34,10 +66,25 @@
       "kind": "deficiency",
       "leafAge": "old",
       "pattern": "leaf margins, oldest leaves first",
-      "symptoms": ["brown edges", "scorch", "leaf margin", "interveinal", "old leaves", "weak stems", "fruit splitting"],
-      "signs": ["Brown, scorched edges on older leaves, tips first. Fruit may split or ripen unevenly."],
-      "firstAid": ["Wood ash (small amounts only) or potash fertilizer at label rates", "Check drainage — wet soils leach potassium"],
-      "confirm": ["Soil test for K"],
+      "symptoms": [
+        "brown edges",
+        "scorch",
+        "leaf margin",
+        "interveinal",
+        "old leaves",
+        "weak stems",
+        "fruit splitting"
+      ],
+      "signs": [
+        "Brown, scorched edges on older leaves, tips first. Fruit may split or ripen unevenly."
+      ],
+      "firstAid": [
+        "Wood ash (small amounts only) or potash fertilizer at label rates",
+        "Check drainage — wet soils leach potassium"
+      ],
+      "confirm": [
+        "Soil test for K"
+      ],
       "severity": "moderate",
       "doNot": "Do not dump large amounts of wood ash — it raises pH fast."
     },
@@ -47,10 +94,24 @@
       "kind": "deficiency",
       "leafAge": "both",
       "pattern": "fruit blossom end",
-      "symptoms": ["blossom end rot", "black bottom", "fruit rot", "fruit dark", "tomato bottom"],
-      "signs": ["A sunken, dark, leathery spot on the blossom (bottom) end of fruit. Usually uneven watering is the trigger, not truly low calcium."],
-      "firstAid": ["Water evenly and deeply — mulch to keep moisture steady", "Avoid letting soil dry out then over-watering", "Calcium sprays only help if calcium is truly low; consistency of watering matters most"],
-      "confirm": ["Check if only some fruit is affected and watering was erratic"],
+      "symptoms": [
+        "blossom end rot",
+        "black bottom",
+        "fruit rot",
+        "fruit dark",
+        "tomato bottom"
+      ],
+      "signs": [
+        "A sunken, dark, leathery spot on the blossom (bottom) end of fruit. Usually uneven watering is the trigger, not truly low calcium."
+      ],
+      "firstAid": [
+        "Water evenly and deeply — mulch to keep moisture steady",
+        "Avoid letting soil dry out then over-watering",
+        "Calcium sprays only help if calcium is truly low; consistency of watering matters most"
+      ],
+      "confirm": [
+        "Check if only some fruit is affected and watering was erratic"
+      ],
       "severity": "moderate",
       "doNot": "Do not assume a calcium deficiency — fix watering consistency first."
     },
@@ -60,10 +121,23 @@
       "kind": "deficiency",
       "leafAge": "old",
       "pattern": "interveinal chlorosis, oldest leaves",
-      "symptoms": ["interveinal", "yellow between veins", "green veins", "old leaves", "mottled"],
-      "signs": ["Yellowing between the veins while veins stay green, on older leaves first."],
-      "firstAid": ["Epsom salt (magnesium sulfate) at label rates, or dolomitic lime if soil test shows low Mg and high pH need", "Check soil pH"],
-      "confirm": ["Soil test for Mg"],
+      "symptoms": [
+        "interveinal",
+        "yellow between veins",
+        "green veins",
+        "old leaves",
+        "mottled"
+      ],
+      "signs": [
+        "Yellowing between the veins while veins stay green, on older leaves first."
+      ],
+      "firstAid": [
+        "Epsom salt (magnesium sulfate) at label rates, or dolomitic lime if soil test shows low Mg and high pH need",
+        "Check soil pH"
+      ],
+      "confirm": [
+        "Soil test for Mg"
+      ],
       "severity": "moderate",
       "doNot": "Do not confuse with iron deficiency — that shows on NEW leaves."
     },
@@ -73,10 +147,25 @@
       "kind": "deficiency",
       "leafAge": "young",
       "pattern": "new leaves, interveinal chlorosis",
-      "symptoms": ["new leaves", "yellow", "interveinal", "pale new growth", "white leaves", "young leaves"],
-      "signs": ["Newest leaves are pale yellow or almost white between veins, veins green. Common in alkaline (high pH) soils."],
-      "firstAid": ["Iron chelate foliar spray at label rates (temporary)", "Lower soil pH over time if soil test confirms high pH", "Improve drainage — waterlogged soil blocks iron uptake"],
-      "confirm": ["Soil test for pH and iron"],
+      "symptoms": [
+        "new leaves",
+        "yellow",
+        "interveinal",
+        "pale new growth",
+        "white leaves",
+        "young leaves"
+      ],
+      "signs": [
+        "Newest leaves are pale yellow or almost white between veins, veins green. Common in alkaline (high pH) soils."
+      ],
+      "firstAid": [
+        "Iron chelate foliar spray at label rates (temporary)",
+        "Lower soil pH over time if soil test confirms high pH",
+        "Improve drainage — waterlogged soil blocks iron uptake"
+      ],
+      "confirm": [
+        "Soil test for pH and iron"
+      ],
       "severity": "moderate",
       "doNot": "Do not acidify soil aggressively without a test."
     },
@@ -86,10 +175,24 @@
       "kind": "deficiency",
       "leafAge": "young",
       "pattern": "new growth distorted",
-      "symptoms": ["distorted", "crinkled", "new growth", "cracked stems", "hollow stems", "deformed leaves"],
-      "signs": ["New growth crinkled or deformed, stems cracked or hollow, growing tip dies."],
-      "firstAid": ["Boron fertilizer at label rates only — boron has a narrow safe range", "Avoid overwatering in sandy soils where boron leaches"],
-      "confirm": ["Soil test for boron"],
+      "symptoms": [
+        "distorted",
+        "crinkled",
+        "new growth",
+        "cracked stems",
+        "hollow stems",
+        "deformed leaves"
+      ],
+      "signs": [
+        "New growth crinkled or deformed, stems cracked or hollow, growing tip dies."
+      ],
+      "firstAid": [
+        "Boron fertilizer at label rates only — boron has a narrow safe range",
+        "Avoid overwatering in sandy soils where boron leaches"
+      ],
+      "confirm": [
+        "Soil test for boron"
+      ],
       "severity": "moderate",
       "doNot": "Do not over-apply boron — excess is toxic quickly."
     },
@@ -99,10 +202,25 @@
       "kind": "abiotic",
       "leafAge": "both",
       "pattern": "whole plant wilts, recovers at night",
-      "symptoms": ["wilting", "drooping", "wilt", "leaves limp", "dry soil", "no rain"],
-      "signs": ["Leaves droop during the day, often recover overnight. Soil is dry a few inches down."],
-      "firstAid": ["Water deeply and evenly at the base, not overhead", "Mulch 2-3 inches to slow evaporation", "Check for root damage if wilting persists after watering"],
-      "confirm": ["Stick a finger 2-3 inches into soil — dry means drought"],
+      "symptoms": [
+        "wilting",
+        "drooping",
+        "wilt",
+        "leaves limp",
+        "dry soil",
+        "no rain"
+      ],
+      "signs": [
+        "Leaves droop during the day, often recover overnight. Soil is dry a few inches down."
+      ],
+      "firstAid": [
+        "Water deeply and evenly at the base, not overhead",
+        "Mulch 2-3 inches to slow evaporation",
+        "Check for root damage if wilting persists after watering"
+      ],
+      "confirm": [
+        "Stick a finger 2-3 inches into soil — dry means drought"
+      ],
       "severity": "moderate",
       "doNot": "Do not spray leaves with water in the evening — leaf wetness invites fungal disease."
     },
@@ -112,10 +230,26 @@
       "kind": "abiotic",
       "leafAge": "both",
       "pattern": "wilts despite wet soil",
-      "symptoms": ["wilting", "wet soil", "yellowing", "drooping", "soggy", "root rot", "stem mushy"],
-      "signs": ["Plant wilts even though soil is wet. Lower leaves yellow, stems may go soft near the base."],
-      "firstAid": ["Stop watering; let soil dry down", "Improve drainage — bigger holes, raised bed, less frequent watering", "Remove badly rotted roots if re-potting"],
-      "confirm": ["Feel soil moisture 2-3 inches down; check roots for brown, mushy smell"],
+      "symptoms": [
+        "wilting",
+        "wet soil",
+        "yellowing",
+        "drooping",
+        "soggy",
+        "root rot",
+        "stem mushy"
+      ],
+      "signs": [
+        "Plant wilts even though soil is wet. Lower leaves yellow, stems may go soft near the base."
+      ],
+      "firstAid": [
+        "Stop watering; let soil dry down",
+        "Improve drainage — bigger holes, raised bed, less frequent watering",
+        "Remove badly rotted roots if re-potting"
+      ],
+      "confirm": [
+        "Feel soil moisture 2-3 inches down; check roots for brown, mushy smell"
+      ],
       "severity": "high",
       "doNot": "Do not keep watering a plant that is wilting with wet soil — that worsens rot."
     },
@@ -125,10 +259,26 @@
       "kind": "abiotic",
       "leafAge": "young",
       "pattern": "after a cold night",
-      "symptoms": ["frost", "cold night", "translucent", "water-soaked", "wilting after cold", "blackened leaves", "freeze"],
-      "signs": ["Leaves look water-soaked, translucent, or blackened after a cold night; tender new growth collapses."],
-      "firstAid": ["Cover tender plants before a forecast frost (row cover, cold frame)", "Water well before a frost night — moist soil holds heat", "Do not prune frosted tissue until it is clear what died"],
-      "confirm": ["Check weather_forecast / frost risk for the location"],
+      "symptoms": [
+        "frost",
+        "cold night",
+        "translucent",
+        "water-soaked",
+        "wilting after cold",
+        "blackened leaves",
+        "freeze"
+      ],
+      "signs": [
+        "Leaves look water-soaked, translucent, or blackened after a cold night; tender new growth collapses."
+      ],
+      "firstAid": [
+        "Cover tender plants before a forecast frost (row cover, cold frame)",
+        "Water well before a frost night — moist soil holds heat",
+        "Do not prune frosted tissue until it is clear what died"
+      ],
+      "confirm": [
+        "Check weather_forecast / frost risk for the location"
+      ],
       "severity": "moderate",
       "doNot": "Do not assume the whole plant is dead — stems often recover even when leaves wilt."
     },
@@ -138,10 +288,27 @@
       "kind": "pest",
       "leafAge": "young",
       "pattern": "undersides of young leaves, sticky honeydew",
-      "symptoms": ["tiny insects", "green bugs", "sticky leaves", "honeydew", "curling leaves", "sooty mold", "buds deformed"],
-      "signs": ["Clusters of small soft insects on stems and leaf undersides. Leaves curl, buds deform, sticky residue (honeydew) attracts sooty mold."],
-      "firstAid": ["Blast off with a strong water spray", "Introduce or protect ladybugs and lacewings", "Neem oil or insecticidal soap at label rates as a last resort", "Remove heavily infested tips"],
-      "confirm": ["Look on the undersides of young leaves and growing tips"],
+      "symptoms": [
+        "tiny insects",
+        "green bugs",
+        "sticky leaves",
+        "honeydew",
+        "curling leaves",
+        "sooty mold",
+        "buds deformed"
+      ],
+      "signs": [
+        "Clusters of small soft insects on stems and leaf undersides. Leaves curl, buds deform, sticky residue (honeydew) attracts sooty mold."
+      ],
+      "firstAid": [
+        "Blast off with a strong water spray",
+        "Introduce or protect ladybugs and lacewings",
+        "Neem oil or insecticidal soap at label rates as a last resort",
+        "Remove heavily infested tips"
+      ],
+      "confirm": [
+        "Look on the undersides of young leaves and growing tips"
+      ],
       "severity": "moderate",
       "doNot": "Do not spray insecticide broadly — it kills the beneficial insects that control aphids."
     },
@@ -151,10 +318,25 @@
       "kind": "pest",
       "leafAge": "both",
       "pattern": "speckled leaves, webbing in dry weather",
-      "symptoms": ["speckled", "stippled", "fine webbing", "tiny dots", "bronzed leaves", "dry weather"],
-      "signs": ["Fine speckles or stippling on leaves, tiny webbing on undersides, often in hot dry spells."],
-      "firstAid": ["Increase humidity; spray undersides with water", "Insecticidal soap or neem at label rates", "Remove heavily infested leaves"],
-      "confirm": ["Hold leaf to light — look for tiny moving dots and webbing on undersides"],
+      "symptoms": [
+        "speckled",
+        "stippled",
+        "fine webbing",
+        "tiny dots",
+        "bronzed leaves",
+        "dry weather"
+      ],
+      "signs": [
+        "Fine speckles or stippling on leaves, tiny webbing on undersides, often in hot dry spells."
+      ],
+      "firstAid": [
+        "Increase humidity; spray undersides with water",
+        "Insecticidal soap or neem at label rates",
+        "Remove heavily infested leaves"
+      ],
+      "confirm": [
+        "Hold leaf to light — look for tiny moving dots and webbing on undersides"
+      ],
       "severity": "moderate",
       "doNot": "Do not ignore it in dry weather — populations explode fast."
     },
@@ -164,10 +346,25 @@
       "kind": "pest",
       "leafAge": "young",
       "pattern": "cloud of white insects when leaf disturbed",
-      "symptoms": ["white insects", "cloud of white", "sticky", "yellowing", "undersides"],
-      "signs": ["Small white moth-like insects puff up when you touch the plant. Undersides of leaves, sticky honeydew."],
-      "firstAid": ["Yellow sticky traps", "Blast undersides with water", "Neem or insecticidal soap at label rates", "Improve air circulation"],
-      "confirm": ["Shake a leaf gently — a cloud of tiny white insects means whitefly"],
+      "symptoms": [
+        "white insects",
+        "cloud of white",
+        "sticky",
+        "yellowing",
+        "undersides"
+      ],
+      "signs": [
+        "Small white moth-like insects puff up when you touch the plant. Undersides of leaves, sticky honeydew."
+      ],
+      "firstAid": [
+        "Yellow sticky traps",
+        "Blast undersides with water",
+        "Neem or insecticidal soap at label rates",
+        "Improve air circulation"
+      ],
+      "confirm": [
+        "Shake a leaf gently — a cloud of tiny white insects means whitefly"
+      ],
       "severity": "moderate",
       "doNot": "Do not let it build up indoors — it spreads fast in warm, still air."
     },
@@ -177,10 +374,25 @@
       "kind": "pest",
       "leafAge": "young",
       "pattern": "holes in leaves, slime trails",
-      "symptoms": ["holes in leaves", "slime trails", "chewed", "irregular holes", "shiny trails"],
-      "signs": ["Irregular holes in leaves, shiny slime trails, worst on seedlings and low leaves after rain."],
-      "firstAid": ["Beer traps or shallow dish traps", "Hand-pick at night with a flashlight", "Copper tape/barrier around beds", "Remove mulch debris and leaf litter near beds"],
-      "confirm": ["Look for slime trails on soil and plant bases in the morning"],
+      "symptoms": [
+        "holes in leaves",
+        "slime trails",
+        "chewed",
+        "irregular holes",
+        "shiny trails"
+      ],
+      "signs": [
+        "Irregular holes in leaves, shiny slime trails, worst on seedlings and low leaves after rain."
+      ],
+      "firstAid": [
+        "Beer traps or shallow dish traps",
+        "Hand-pick at night with a flashlight",
+        "Copper tape/barrier around beds",
+        "Remove mulch debris and leaf litter near beds"
+      ],
+      "confirm": [
+        "Look for slime trails on soil and plant bases in the morning"
+      ],
       "severity": "low",
       "doNot": "Do not use slug pellets near pets, children, or beneficial wildlife unless the product is labeled safe for that use."
     },
@@ -190,10 +402,25 @@
       "kind": "disease",
       "leafAge": "both",
       "pattern": "white powdery coating, dry weather",
-      "symptoms": ["white powder", "powdery coating", "grey powder", "white spots", "mildew"],
-      "signs": ["White, powdery coating on leaf tops, stems, or fruit, often in warm dry days with humid nights."],
-      "firstAid": ["Remove affected leaves", "Improve air circulation and spacing", "Neem or sulfur at label rates, respecting pre-harvest intervals", "Water at the base, morning only"],
-      "confirm": ["Rub the coating — powdery mildew feels like flour and is on the leaf surface"],
+      "symptoms": [
+        "white powder",
+        "powdery coating",
+        "grey powder",
+        "white spots",
+        "mildew"
+      ],
+      "signs": [
+        "White, powdery coating on leaf tops, stems, or fruit, often in warm dry days with humid nights."
+      ],
+      "firstAid": [
+        "Remove affected leaves",
+        "Improve air circulation and spacing",
+        "Neem or sulfur at label rates, respecting pre-harvest intervals",
+        "Water at the base, morning only"
+      ],
+      "confirm": [
+        "Rub the coating — powdery mildew feels like flour and is on the leaf surface"
+      ],
       "severity": "moderate",
       "doNot": "Do not overhead-water in the evening — leaf wetness worsens mildew."
     },
@@ -203,10 +430,25 @@
       "kind": "disease",
       "leafAge": "both",
       "pattern": "yellow patches topside, fuzzy underside, wet weather",
-      "symptoms": ["yellow patches", "fuzzy underside", "downy", "wet weather", "grey fuzz"],
-      "signs": ["Yellowish patches on leaf tops with a fuzzy grey growth underneath, in cool wet weather."],
-      "firstAid": ["Remove affected leaves", "Improve air flow; avoid overhead watering", "Choose resistant varieties next season", "Copper or neem at label rates as prevention"],
-      "confirm": ["Check leaf undersides for fuzzy growth under yellow patches"],
+      "symptoms": [
+        "yellow patches",
+        "fuzzy underside",
+        "downy",
+        "wet weather",
+        "grey fuzz"
+      ],
+      "signs": [
+        "Yellowish patches on leaf tops with a fuzzy grey growth underneath, in cool wet weather."
+      ],
+      "firstAid": [
+        "Remove affected leaves",
+        "Improve air flow; avoid overhead watering",
+        "Choose resistant varieties next season",
+        "Copper or neem at label rates as prevention"
+      ],
+      "confirm": [
+        "Check leaf undersides for fuzzy growth under yellow patches"
+      ],
       "severity": "moderate",
       "doNot": "Do not compost heavily infected material — hot compost only if you can reach proper temperatures."
     },
@@ -216,10 +458,25 @@
       "kind": "disease",
       "leafAge": "both",
       "pattern": "one side wilts, vascular discoloration",
-      "symptoms": ["wilting", "one side", "vascular", "brown stem inside", "yellowing lower", "wilt despite water"],
-      "signs": ["One side of the plant wilts while the other stays upright; stem cross-section shows brown vascular ring. Often soil-borne and survives in soil."],
-      "firstAid": ["Remove the plant — do not replant the same family in that spot", "Rotate crops; use resistant varieties", "Improve drainage"],
-      "confirm": ["Cut the stem and look for a brown ring in the vascular tissue"],
+      "symptoms": [
+        "wilting",
+        "one side",
+        "vascular",
+        "brown stem inside",
+        "yellowing lower",
+        "wilt despite water"
+      ],
+      "signs": [
+        "One side of the plant wilts while the other stays upright; stem cross-section shows brown vascular ring. Often soil-borne and survives in soil."
+      ],
+      "firstAid": [
+        "Remove the plant — do not replant the same family in that spot",
+        "Rotate crops; use resistant varieties",
+        "Improve drainage"
+      ],
+      "confirm": [
+        "Cut the stem and look for a brown ring in the vascular tissue"
+      ],
       "severity": "high",
       "doNot": "Do not compost wilted plants and do not replant susceptible crops in the same bed."
     },
@@ -229,10 +486,24 @@
       "kind": "disease",
       "leafAge": "both",
       "pattern": "small dark spots with yellow halo, wet weather",
-      "symptoms": ["dark spots", "yellow halo", "water-soaked spots", "fruit spots", "small spots"],
-      "signs": ["Small dark water-soaked spots on leaves and fruit, often with a yellow halo; worse in warm wet weather."],
-      "firstAid": ["Remove affected leaves; avoid overhead watering", "Copper spray at label rates as prevention", "Rotate away from solanaceous crops"],
-      "confirm": ["Spots start water-soaked and darken; halo of yellowing around them"],
+      "symptoms": [
+        "dark spots",
+        "yellow halo",
+        "water-soaked spots",
+        "fruit spots",
+        "small spots"
+      ],
+      "signs": [
+        "Small dark water-soaked spots on leaves and fruit, often with a yellow halo; worse in warm wet weather."
+      ],
+      "firstAid": [
+        "Remove affected leaves; avoid overhead watering",
+        "Copper spray at label rates as prevention",
+        "Rotate away from solanaceous crops"
+      ],
+      "confirm": [
+        "Spots start water-soaked and darken; halo of yellowing around them"
+      ],
       "severity": "moderate",
       "doNot": "Do not overhead-water — splashing spreads bacteria."
     },
@@ -242,10 +513,25 @@
       "kind": "disease",
       "leafAge": "both",
       "pattern": "grey fuzzy mold, damp humid",
-      "symptoms": ["grey mold", "grey fuzz", "mushy", "rotting fruit", "humid", "damp"],
-      "signs": ["Soft, grey fuzzy mold on fruit and leaves in damp, humid conditions, often starting where tissue is damaged."],
-      "firstAid": ["Remove all infected material promptly", "Improve air circulation, space plants, remove dense foliage", "Harvest promptly; avoid wetting foliage"],
-      "confirm": ["Grey fuzzy growth on rotting tissue in humid weather"],
+      "symptoms": [
+        "grey mold",
+        "grey fuzz",
+        "mushy",
+        "rotting fruit",
+        "humid",
+        "damp"
+      ],
+      "signs": [
+        "Soft, grey fuzzy mold on fruit and leaves in damp, humid conditions, often starting where tissue is damaged."
+      ],
+      "firstAid": [
+        "Remove all infected material promptly",
+        "Improve air circulation, space plants, remove dense foliage",
+        "Harvest promptly; avoid wetting foliage"
+      ],
+      "confirm": [
+        "Grey fuzzy growth on rotting tissue in humid weather"
+      ],
       "severity": "high",
       "doNot": "Do not leave infected fruit on the plant — it spreads to healthy fruit."
     },
@@ -255,10 +541,26 @@
       "kind": "abiotic",
       "leafAge": "both",
       "pattern": "afternoon wilt, blossom drop",
-      "symptoms": ["heat", "blossom drop", "fruit set poor", "wilting in afternoon", "hot weather", "flowers falling"],
-      "signs": ["Plants wilt in midday heat and recover at night; flowers drop and fruit set fails above roughly 85-90F for many crops."],
-      "firstAid": ["Water deeply in the morning", "Mulch heavily", "Temporary shade cloth over 95F helps fruit set", "Choose heat-tolerant varieties for next season"],
-      "confirm": ["Check weather_forecast for heat — symptoms track hot afternoons"],
+      "symptoms": [
+        "heat",
+        "blossom drop",
+        "fruit set poor",
+        "wilting in afternoon",
+        "hot weather",
+        "flowers falling"
+      ],
+      "signs": [
+        "Plants wilt in midday heat and recover at night; flowers drop and fruit set fails above roughly 85-90F for many crops."
+      ],
+      "firstAid": [
+        "Water deeply in the morning",
+        "Mulch heavily",
+        "Temporary shade cloth over 95F helps fruit set",
+        "Choose heat-tolerant varieties for next season"
+      ],
+      "confirm": [
+        "Check weather_forecast for heat — symptoms track hot afternoons"
+      ],
       "severity": "low",
       "doNot": "Do not mistake midday heat wilt for root disease — it recovers overnight."
     },
@@ -268,10 +570,23 @@
       "kind": "abiotic",
       "leafAge": "young",
       "pattern": "wilts for days after moving",
-      "symptoms": ["wilting after transplant", "drooping after planting", "just transplanted", "newly planted"],
-      "signs": ["Plant wilts for a few days after transplanting, then slowly recovers. Roots are re-establishing."],
-      "firstAid": ["Water in well, keep soil moist but not soggy", "Shade young transplants for a few days if hot", "Do not fertilize heavily until roots establish"],
-      "confirm": ["Timing: symptoms began within days of transplanting"],
+      "symptoms": [
+        "wilting after transplant",
+        "drooping after planting",
+        "just transplanted",
+        "newly planted"
+      ],
+      "signs": [
+        "Plant wilts for a few days after transplanting, then slowly recovers. Roots are re-establishing."
+      ],
+      "firstAid": [
+        "Water in well, keep soil moist but not soggy",
+        "Shade young transplants for a few days if hot",
+        "Do not fertilize heavily until roots establish"
+      ],
+      "confirm": [
+        "Timing: symptoms began within days of transplanting"
+      ],
       "severity": "low",
       "doNot": "Do not dig it up to 'check' — that restarts the shock."
     },
@@ -281,10 +596,25 @@
       "kind": "abiotic",
       "leafAge": "young",
       "pattern": "one-sided leaf curl, strap leaves",
-      "symptoms": ["curled leaves", "one side", "strap leaves", "distorted", "wavy leaf margins", "epinasty"],
-      "signs": ["Leaves curl on one side, grow strap-like or wavy, often after spraying nearby. New growth is most distorted."],
-      "firstAid": ["Remove heavily affected leaves; plant often recovers", "Do not spray on windy days near gardens", "Check with neighbors / local extension if drift is suspected"],
-      "confirm": ["Pattern is one-sided and follows a spraying event"],
+      "symptoms": [
+        "curled leaves",
+        "one side",
+        "strap leaves",
+        "distorted",
+        "wavy leaf margins",
+        "epinasty"
+      ],
+      "signs": [
+        "Leaves curl on one side, grow strap-like or wavy, often after spraying nearby. New growth is most distorted."
+      ],
+      "firstAid": [
+        "Remove heavily affected leaves; plant often recovers",
+        "Do not spray on windy days near gardens",
+        "Check with neighbors / local extension if drift is suspected"
+      ],
+      "confirm": [
+        "Pattern is one-sided and follows a spraying event"
+      ],
       "severity": "moderate",
       "doNot": "Do not assume nutrient deficiency — drift damage looks chemical, not nutritional."
     },
@@ -294,10 +624,24 @@
       "kind": "abiotic",
       "leafAge": "both",
       "pattern": "brown crispy tips after feeding",
-      "symptoms": ["burnt leaf tips", "crispy edges", "brown tips", "after fertilizing", "salt"],
-      "signs": ["Brown, crispy leaf tips and margins shortly after feeding, especially in dry soil."],
-      "firstAid": ["Flush soil with water to leach excess salts", "Do not fertilize again until growth resumes", "Feed at half strength in future"],
-      "confirm": ["Symptoms appeared within days of feeding"],
+      "symptoms": [
+        "burnt leaf tips",
+        "crispy edges",
+        "brown tips",
+        "after fertilizing",
+        "salt"
+      ],
+      "signs": [
+        "Brown, crispy leaf tips and margins shortly after feeding, especially in dry soil."
+      ],
+      "firstAid": [
+        "Flush soil with water to leach excess salts",
+        "Do not fertilize again until growth resumes",
+        "Feed at half strength in future"
+      ],
+      "confirm": [
+        "Symptoms appeared within days of feeding"
+      ],
       "severity": "moderate",
       "doNot": "Do not add more fertilizer to 'fix' burn — that makes it worse."
     },
@@ -307,10 +651,25 @@
       "kind": "disease",
       "leafAge": "young",
       "pattern": "mottled light/dark green, distortion",
-      "symptoms": ["mottled", "mosaic", "light green patches", "distorted leaves", "mottled leaves"],
-      "signs": ["Mottled light-and-dark green pattern on leaves, distorted new growth. Viruses spread by aphids and contaminated tools."],
-      "firstAid": ["Remove infected plants — there is no cure", "Control aphids to slow spread", "Sanitize tools between plants", "Use resistant varieties"],
-      "confirm": ["Pattern is mottled/mosaic and spreads to neighbors"],
+      "symptoms": [
+        "mottled",
+        "mosaic",
+        "light green patches",
+        "distorted leaves",
+        "mottled leaves"
+      ],
+      "signs": [
+        "Mottled light-and-dark green pattern on leaves, distorted new growth. Viruses spread by aphids and contaminated tools."
+      ],
+      "firstAid": [
+        "Remove infected plants — there is no cure",
+        "Control aphids to slow spread",
+        "Sanitize tools between plants",
+        "Use resistant varieties"
+      ],
+      "confirm": [
+        "Pattern is mottled/mosaic and spreads to neighbors"
+      ],
       "severity": "high",
       "doNot": "Do not keep a mosaic-infected plant hoping it recovers — it will not, and it infects neighbors."
     },
@@ -320,12 +679,89 @@
       "kind": "abiotic",
       "leafAge": "both",
       "pattern": "white papery patches on exposed fruit/leaves",
-      "symptoms": ["white patches", "sunburn", "papery", "bleached", "exposed side"],
-      "signs": ["White, papery, bleached patches on the sun-exposed side of fruit or leaves, often after sudden exposure."],
-      "firstAid": ["Provide gradual acclimation (hardening off)", "Shade cloth during extreme heat", "Mulch and water to reduce heat stress"],
-      "confirm": ["Damage only on the side facing the sun"],
+      "symptoms": [
+        "white patches",
+        "sunburn",
+        "papery",
+        "bleached",
+        "exposed side"
+      ],
+      "signs": [
+        "White, papery, bleached patches on the sun-exposed side of fruit or leaves, often after sudden exposure."
+      ],
+      "firstAid": [
+        "Provide gradual acclimation (hardening off)",
+        "Shade cloth during extreme heat",
+        "Mulch and water to reduce heat stress"
+      ],
+      "confirm": [
+        "Damage only on the side facing the sun"
+      ],
       "severity": "low",
       "doNot": "Do not move potted plants into full sun abruptly."
+    },
+    {
+      "id": "thrips",
+      "title": "Thrips",
+      "kind": "pest",
+      "leafAge": "both",
+      "pattern": "silver streaks, black frass dots, flowers and leaf undersides",
+      "symptoms": [
+        "silver streaks",
+        "silver patches",
+        "bleached leaves",
+        "black dots",
+        "tiny black insects",
+        "thrips",
+        "curling leaves",
+        "scarred petals"
+      ],
+      "signs": [
+        "Silver-grey streaks and bleached patches on leaves with tiny black frass dots; long, thin insects in flowers and on leaf undersides. Leaves curl and petals scar."
+      ],
+      "firstAid": [
+        "Put up blue or yellow sticky traps to catch adults",
+        "Rinse leaves with a firm water spray",
+        "Insecticidal soap or neem oil at label rates on undersides, repeated weekly",
+        "Encourage or release predatory mites and lacewings",
+        "Remove heavily infested flowers and leaves"
+      ],
+      "confirm": [
+        "Tap a leaf or flower over a sheet of white paper — slender insects and black specks fall off"
+      ],
+      "severity": "moderate",
+      "doNot": "Do not rely on one broad-spectrum spray: thrips build resistance fast and sprays also kill the predators that control them."
+    },
+    {
+      "id": "fungus-gnats",
+      "title": "Fungus gnats",
+      "kind": "pest",
+      "leafAge": "both",
+      "pattern": "tiny flies around damp soil, seedlings stalling",
+      "symptoms": [
+        "tiny black flies",
+        "gnats",
+        "flies near soil",
+        "small flies",
+        "yellowing seedlings",
+        "drooping seedlings",
+        "larvae in soil"
+      ],
+      "signs": [
+        "Small dark flies hovering near damp soil; slender white larvae with black heads in the top inch of wet media, chewing fine roots. Seedlings yellow, droop and stall."
+      ],
+      "firstAid": [
+        "Let the top 1-2 inches of soil dry between waterings",
+        "Yellow sticky traps for adults",
+        "Bottom-water and improve drainage; never let pots sit in water",
+        "Water in Bti (Mosquito Bits) or beneficial nematodes for larvae",
+        "Repot into fresh media if roots are already damaged"
+      ],
+      "confirm": [
+        "Stir the top inch of soil — white larvae with black heads mean fungus gnats, not fruit flies"
+      ],
+      "severity": "mild",
+      "doNot": "Do not keep the soil constantly wet to 'flush' them — that feeds the larvae; fix the watering instead."
     }
   ]
 }

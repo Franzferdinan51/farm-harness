@@ -1,5 +1,14 @@
-// Tiny CLI flag parser: --key value pairs, plus boolean flags (--json).
-const BOOLEAN_FLAGS = new Set(["json"]);
+// Tiny CLI flag parser: --key value pairs, plus known boolean flags.
+const BOOLEAN_FLAGS = new Set([
+  "json",
+  "no-color",
+  "quiet",
+  "verbose",
+  "help",
+  "version",
+  "no-stream",
+  "plain",
+]);
 
 export function parseFlags(argv) {
   const flags = {};
@@ -14,9 +23,17 @@ export function parseFlags(argv) {
       } else {
         flags[key] = true;
       }
+    } else if (argv[i] === "-h") {
+      flags.help = true;
+    } else if (argv[i] === "-v") {
+      flags.version = true;
+    } else if (argv[i] === "-q") {
+      flags.quiet = true;
     } else {
       positional.push(argv[i]);
     }
   }
   return { flags, positional };
 }
+
+export { BOOLEAN_FLAGS };
