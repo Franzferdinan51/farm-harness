@@ -1,0 +1,71 @@
+import json, pathlib
+
+def C(slug, common, sci, season, days, indoors, transplant, direct, spacing, row, depth, germ, frost, sun, water, family, gdd_base, gdd_mat, notes, companions=(), antagonists=(), pests=()):
+    return {
+        "slug": slug, "commonName": common, "scientificName": sci, "season": season,
+        "daysToHarvest": {"min": days[0], "max": days[1]},
+        "startIndoorsWeeksBeforeLastFrost": indoors,
+        "transplantDaysAfterLastFrost": transplant,
+        "directSowDaysRelativeToLastFrost": direct,
+        "spacingIn": spacing, "rowSpacingIn": row, "depthIn": depth,
+        "germinationTempF": germ, "frostTolerant": frost, "sun": sun, "water": water,
+        "family": family, "gddBaseF": gdd_base, "gddToMaturity": gdd_mat,
+        "notes": notes, "companions": list(companions), "antagonists": list(antagonists),
+        "commonPests": list(pests), "source": "bundled (offline fallback)",
+    }
+
+crops = [
+    C("tomato","Tomato","Solanum lycopersicum","warm",[55,90],[6,8],[7,84],None,24,36,0.25,70,False,"full","high","Solanaceae",50,2400,"Stake or cage. Mulch to hold even moisture and reduce blossom-end rot.",["basil"],["carrot"],["aphid","hornworm","fusarium","blossom-end rot"]),
+    C("basil","Basil","Ocimum basilicum","warm",[40,60],[4,6],[7,14],[-14,14],12,18,0.25,70,False,"full","medium","Lamiaceae",50,900,"Pinch tips to keep bushy. Bolts in heat.",["tomato"],[],["aphid","downy mildew"]),
+    C("pepper","Pepper (bell)","Capsicum annuum","warm",[60,90],[8,10],[7,28],None,18,30,0.25,75,False,"full","high","Solanaceae",50,2600,"Slow starter; start early indoors. Bitter if nights stay below 55F.",["tomato"],[],["aphid","bacterial spot"]),
+    C("chili","Chili pepper","Capsicum annuum","warm",[70,100],[8,10],[7,28],None,18,30,0.25,75,False,"full","high","Solanaceae",50,2600,"Heat develops late in the season.",["tomato"],[],["aphid","bacterial spot"]),
+    C("eggplant","Eggplant","Solanum melongena","warm",[70,90],[8,10],[7,21],None,24,36,0.25,75,False,"full","high","Solanaceae",50,2800,"Needs sustained heat; protect from cold nights.",["tomato"],[],["aphid","flea beetle"]),
+    C("cucumber","Cucumber","Cucumis sativus","warm",[45,70],None,[0,14],[7,21],12,36,0.75,70,False,"full","high","Cucurbitaceae",50,1100,"Pick daily. Overhead water invites mildew.",["basil","pea"],[],["cucumber beetle","powdery mildew","aphid"]),
+    C("zucchini","Zucchini","Cucurbita pepo","warm",[45,60],None,[0,14],[7,21],24,48,0.75,70,False,"full","high","Cucurbitaceae",50,1000,"Overproduces fast; harvest young.",["lettuce"],[],["squash bug","powdery mildew"]),
+    C("melon","Melon (cantaloupe)","Cucumis melo","warm",[70,90],None,[7,21],[14,28],24,48,0.75,70,False,"full","high","Cucurbitaceae",50,1500,"Needs a long hot season.",["carrot"],[],["melon aphid","fusarium"]),
+    C("watermelon","Watermelon","Citrullus lanatus","warm",[80,100],None,[7,21],[14,28],36,72,1,70,False,"full","high","Cucurbitaceae",50,1600,"Needs heat and a long season; heavy feeder.",["corn"],[],["cucumber beetle","aphid"]),
+    C("squash-summer","Summer squash","Cucurbita pepo","warm",[45,60],None,[0,14],[7,21],24,48,0.75,70,False,"full","high","Cucurbitaceae",50,1000,"Harvest frequently.",["lettuce"],[],["squash bug","vine borer"]),
+    C("squash-winter","Winter squash","Cucurbita maxima","warm",[85,110],None,[7,21],[14,28],36,60,1,60,False,"full","high","Cucurbitaceae",50,1700,"Cure harvested fruit before storage.",["corn"],[],["squash bug","vine borer"]),
+    C("pumpkin","Pumpkin","Cucurbita pepo","warm",[85,110],None,[7,21],[14,28],36,60,1,60,False,"full","high","Cucurbitaceae",50,1700,"Cure 10-14 days before storage.",["corn"],[],["squash bug"]),
+    C("bean-pole","Pole bean","Phaseolus vulgaris","warm",[55,75],None,None,[7,14],6,36,1,60,False,"full","medium","Fabaceae",50,900,"Trellis; pick often for continued production.",["carrot"],[],["bean beetle","rust"]),
+    C("bean-bush","Bush bean","Phaseolus vulgaris","warm",[45,60],None,None,[7,14],6,24,1,60,False,"full","medium","Fabaceae",50,800,"Succession sow every 2-3 weeks.",["carrot"],[],["bean beetle","rust"]),
+    C("pea","Pea","Pisum sativum","cool",[55,75],None,None,[-42,-28],2,24,1,40,True,"full","medium","Fabaceae",40,700,"Sow as soon as soil can be worked. Fades in heat.",["carrot"],[],["pea aphid","downy mildew"]),
+    C("lettuce","Lettuce","Lactuca sativa","cool",[35,55],None,None,[-42,-28],10,18,0.25,45,True,"partial","medium","Asteraceae",40,500,"Bolts in heat; shade in summer. Water evenly.",["carrot"],[],["aphid","slug","lettuce drop"]),
+    C("kale","Kale","Brassica oleracea","cool",[55,75],None,None,[-42,-28],18,30,0.5,45,True,"full","medium","Brassicaceae",40,900,"Frost sweetens leaves. Cut outer leaves first.",["beet"],[],["cabbage worm","aphid"]),
+    C("spinach","Spinach","Spinacia oleracea","cool",[35,50],None,None,[-42,-28],6,18,0.75,45,True,"partial","medium","Amaranthaceae",40,450,"Bolts in heat; sow in fall for winter harvest in mild zones.",["lettuce"],[],["downy mildew","leaf miner"]),
+    C("carrot","Carrot","Daucus carota","cool",[65,80],None,None,[-28,-14],2,18,0.25,45,True,"full","medium","Apiaceae",40,800,"Thin to spacing. Keep soil evenly moist.",["tomato"],[],["carrot rust fly","aster yellows"]),
+    C("radish","Radish","Raphanus sativus","cool",[20,30],None,None,[-28,-14],2,12,0.5,45,True,"full","medium","Brassicaceae",40,250,"Fast crop. Pungency rises in drought.",["lettuce"],[],["flea beetle"]),
+    C("beet","Beet","Beta vulgaris","cool",[55,70],None,None,[-28,-14],4,18,0.75,45,True,"full","medium","Amaranthaceae",40,750,"Thin; harvest roots before they turn woody.",["kale"],[],["leaf miner","rust"]),
+    C("onion","Onion","Allium cepa","cool",[90,110],[6,8],[14,28],[-42,-28],4,12,0.5,50,True,"full","medium","Amaryllidaceae",40,1100,"Transplants work easier than seed. Keep moist until bulbs form.",["carrot"],[],["thrips","onion maggot"]),
+    C("garlic","Garlic","Allium sativum","cool",[90,120],None,None,[-56,-42],4,12,1,40,True,"full","medium","Amaryllidaceae",40,1200,"Plant cloves in fall, 4-6 weeks before ground freezes.",["lettuce"],[],["rust","white rot"]),
+    C("potato","Potato","Solanum tuberosum","cool",[70,100],None,None,[-14,0],12,36,4,45,True,"full","high","Solanaceae",45,1400,"Hill soil as stems grow. Keep tubers covered to prevent greening.",["bean-bush"],[],["Colorado potato beetle","scab","blight"]),
+    C("corn","Sweet corn","Zea mays","warm",[65,85],None,None,[7,21],10,36,1,60,False,"full","high","Poaceae",50,1300,"Plant in blocks, not single rows, for pollination.",["pea"],[],["corn earworm","aphid"]),
+    C("broccoli","Broccoli","Brassica oleracea","cool",[55,75],None,None,[-28,-14],18,30,0.5,45,True,"full","medium","Brassicaceae",40,950,"Head forms in cool weather. Harvest before yellow flowers.",["lettuce"],[],["cabbage worm","aphid"]),
+    C("cauliflower","Cauliflower","Brassica oleracea","cool",[55,75],None,None,[-28,-14],18,30,0.5,45,True,"full","medium","Brassicaceae",40,950,"Needs steady cool weather; blanch heads.",["lettuce"],[],["cabbage worm"]),
+    C("cabbage","Cabbage","Brassica oleracea","cool",[60,85],None,None,[-28,-14],18,30,0.5,45,True,"full","medium","Brassicaceae",40,1000,"Harvest before hard frosts split heads.",["beet"],[],["cabbage worm","aphid"]),
+    C("turnip","Turnip","Brassica rapa","cool",[35,50],None,None,[-28,-14],4,18,0.5,45,True,"full","medium","Brassicaceae",40,450,"Roots and greens both edible. Fall crop excels.",["lettuce"],[],["flea beetle"]),
+    C("kohlrabi","Kohlrabi","Brassica oleracea","cool",[45,60],None,None,[-28,-14],8,18,0.5,45,True,"full","medium","Brassicaceae",40,600,"Harvest bulbs 2-3 inches across before they toughen.",["lettuce"],[],["cabbage worm"]),
+    C("celery","Celery","Apium graveolens","cool",[90,120],[10,12],[14,28],None,6,18,0.25,55,True,"full","high","Apiaceae",45,1400,"Slow; start early indoors, keep soil very moist.",["lettuce"],[],["aphid","celery leaf tier"]),
+    C("leek","Leek","Allium ampeloprasum","cool",[80,110],[6,8],[14,28],[-28,-14],4,12,0.5,50,True,"full","medium","Amaryllidaceae",40,1100,"Taller onion; blanch by hilling soil.",["carrot"],[],[]),
+    C("shallot","Shallot","Allium cepa","cool",[90,120],None,None,[-28,-14],4,12,1,45,True,"full","medium","Amaryllidaceae",40,1200,"Sets or divisions; cures like onions.",["carrot"],[],[]),
+    C("strawberry","Strawberry","Fragaria x ananassa","cool",[60,120],None,None,[-28,-14],12,18,0.25,50,True,"full","medium","Rosaceae",40,1200,"Perennial; runners make new plants. Mulch to keep fruit off soil.",["bean-bush"],[],["slug","grey mold"]),
+    C("asparagus","Asparagus","Asparagus officinalis","cool",[90,120],None,None,[-42,-28],18,48,1.5,50,True,"full","medium","Asparagaceae",40,1400,"Perennial; no harvest in year one. Crowns work best.",["tomato"],[],["asparagus beetle","aphid"]),
+    C("rhubarb","Rhubarb","Rheum rhabarbarum","cool",[90,120],None,None,[-42,-28],24,36,1,45,True,"full","medium","Polygonaceae",40,1300,"Perennial. Never eat the leaves.",["lettuce"],[],[]),
+    C("dill","Dill","Anethum graveolens","warm",[40,55],None,None,[7,21],6,18,0.25,50,False,"full","medium","Apiaceae",50,600,"Self-seeds; harvest leaves young, flowers for seed.",["cucumber"],[],["aphid"]),
+    C("cilantro","Cilantro","Coriandrum sativum","cool",[40,55],None,None,[-28,-14],6,12,0.25,50,True,"partial","medium","Apiaceae",40,500,"Bolts fast in heat; sow successionally.",["carrot"],[],["aphid"]),
+    C("parsley","Parsley","Petroselinum crispum","cool",[70,90],None,None,[-28,-14],6,12,0.25,50,True,"full","medium","Apiaceae",40,900,"Slow to germinate (2-3 weeks).", ["tomato"],[],["leaf miner"]),
+    C("mint","Mint","Mentha sp.","both",[60,90],None,None,[0,14],12,24,0.25,50,True,"partial","medium","Lamiaceae",40,800,"Aggressive spreader — grow in a pot or barrier.",["cucumber"],[],[]),
+    C("rosemary","Rosemary","Rosmarinus officinalis","warm",[60,90],[6,8],[14,28],None,18,30,0.25,60,True,"full","low","Lamiaceae",45,900,"Drought-tolerant once established. Hates wet winter soil.",["carrot"],[],[]),
+    C("swiss-chard","Swiss chard","Beta vulgaris","both",[50,65],None,None,[-28,-14],12,18,0.75,45,True,"full","medium","Amaranthaceae",40,700,"Cut outer leaves; regrows.",["beet"],[],[]),
+    C("arugula","Arugula","Eruca vesicaria","cool",[25,35],None,None,[-28,-14],4,12,0.25,45,True,"partial","medium","Brassicaceae",40,300,"Bolts quickly in heat; sow every 2 weeks.",["lettuce"],[],[]),
+    C("mustard","Mustard greens","Brassica juncea","cool",[35,45],None,None,[-28,-14],4,12,0.5,45,True,"full","medium","Brassicaceae",40,400,"Fast greens; spicy.",["lettuce"],[],[]),
+    C("fennel","Fennel","Foeniculum vulgare","both",[70,90],None,None,[0,14],12,18,0.5,55,False,"full","medium","Apiaceae",45,1000,"Bulb or fronds; self-seeds.",["carrot"],[],[]),
+    C("horseradish","Horseradish","Armoracia rusticana","cool",[90,120],None,None,[-42,-28],12,18,1,45,True,"full","medium","Brassicaceae",40,1200,"Perennial; roots dig in fall.",["lettuce"],[],[]),
+    C("sunflower","Sunflower","Helianthus annuus","warm",[60,80],None,None,[7,21],12,36,1,55,False,"full","medium","Asteraceae",50,1100,"Birds love it; harvest when the back turns yellow.",["bean-bush"],[],[]),
+    C("artichoke","Artichoke","Cynara cardunculus","cool",[90,120],[4,6],[14,28],None,36,48,0.5,55,True,"full","medium","Asteraceae",45,1500,"Perennial in mild zones; needs a long season.",["lettuce"],[],["aphid"]),
+]
+
+pathlib.Path(__file__).resolve().parent.parent.joinpath("src", "knowledge", "crops.json").write_text(
+    json.dumps({"version": "1", "description": "Bundled offline crop catalog. Used when CropGraph is unreachable.", "crops": crops}, indent=1)
+)
+print(len(crops), "crops written")

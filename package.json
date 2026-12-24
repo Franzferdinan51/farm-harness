@@ -1,0 +1,35 @@
+{
+  "name": "farm-harness",
+  "version": "0.1.0",
+  "description": "Barebones AI harness for gardeners, homesteaders and farmers. Local-first, OpenAI-compatible, farm-only tools — no code editing, no shell, no browser.",
+  "type": "module",
+  "bin": {
+    "farm": "bin/farm.mjs"
+  },
+  "main": "src/agent.js",
+  "exports": {
+    ".": "./src/agent.js",
+    "./tools": "./src/tools.js",
+    "./client": "./src/client.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/agent.test.js test/tools.test.js test/live.test.js",
+    "test:live": "LIVE=1 node --test test/live.test.js",
+    "doctor": "node bin/farm.mjs doctor",
+    "start": "node bin/farm.mjs"
+  },
+  "keywords": [
+    "farm",
+    "garden",
+    "homestead",
+    "ai-agent",
+    "harness",
+    "lm-studio",
+    "openai-compatible"
+  ],
+  "license": "MIT",
+  "dependencies": {}
+}

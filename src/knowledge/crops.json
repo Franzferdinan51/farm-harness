@@ -1,0 +1,1760 @@
+{
+ "version": "1",
+ "description": "Bundled offline crop catalog. Used when CropGraph is unreachable.",
+ "crops": [
+  {
+   "slug": "tomato",
+   "commonName": "Tomato",
+   "scientificName": "Solanum lycopersicum",
+   "season": "warm",
+   "daysToHarvest": {
+    "min": 55,
+    "max": 90
+   },
+   "startIndoorsWeeksBeforeLastFrost": [
+    6,
+    8
+   ],
+   "transplantDaysAfterLastFrost": [
+    7,
+    84
+   ],
+   "directSowDaysRelativeToLastFrost": null,
+   "spacingIn": 24,
+   "rowSpacingIn": 36,
+   "depthIn": 0.25,
+   "germinationTempF": 70,
+   "frostTolerant": false,
+   "sun": "full",
+   "water": "high",
+   "family": "Solanaceae",
+   "gddBaseF": 50,
+   "gddToMaturity": 2400,
+   "notes": "Stake or cage. Mulch to hold even moisture and reduce blossom-end rot.",
+   "companions": [
+    "basil"
+   ],
+   "antagonists": [
+    "carrot"
+   ],
+   "commonPests": [
+    "aphid",
+    "hornworm",
+    "fusarium",
+    "blossom-end rot"
+   ],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "basil",
+   "commonName": "Basil",
+   "scientificName": "Ocimum basilicum",
+   "season": "warm",
+   "daysToHarvest": {
+    "min": 40,
+    "max": 60
+   },
+   "startIndoorsWeeksBeforeLastFrost": [
+    4,
+    6
+   ],
+   "transplantDaysAfterLastFrost": [
+    7,
+    14
+   ],
+   "directSowDaysRelativeToLastFrost": [
+    -14,
+    14
+   ],
+   "spacingIn": 12,
+   "rowSpacingIn": 18,
+   "depthIn": 0.25,
+   "germinationTempF": 70,
+   "frostTolerant": false,
+   "sun": "full",
+   "water": "medium",
+   "family": "Lamiaceae",
+   "gddBaseF": 50,
+   "gddToMaturity": 900,
+   "notes": "Pinch tips to keep bushy. Bolts in heat.",
+   "companions": [
+    "tomato"
+   ],
+   "antagonists": [],
+   "commonPests": [
+    "aphid",
+    "downy mildew"
+   ],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "pepper",
+   "commonName": "Pepper (bell)",
+   "scientificName": "Capsicum annuum",
+   "season": "warm",
+   "daysToHarvest": {
+    "min": 60,
+    "max": 90
+   },
+   "startIndoorsWeeksBeforeLastFrost": [
+    8,
+    10
+   ],
+   "transplantDaysAfterLastFrost": [
+    7,
+    28
+   ],
+   "directSowDaysRelativeToLastFrost": null,
+   "spacingIn": 18,
+   "rowSpacingIn": 30,
+   "depthIn": 0.25,
+   "germinationTempF": 75,
+   "frostTolerant": false,
+   "sun": "full",
+   "water": "high",
+   "family": "Solanaceae",
+   "gddBaseF": 50,
+   "gddToMaturity": 2600,
+   "notes": "Slow starter; start early indoors. Bitter if nights stay below 55F.",
+   "companions": [
+    "tomato"
+   ],
+   "antagonists": [],
+   "commonPests": [
+    "aphid",
+    "bacterial spot"
+   ],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "chili",
+   "commonName": "Chili pepper",
+   "scientificName": "Capsicum annuum",
+   "season": "warm",
+   "daysToHarvest": {
+    "min": 70,
+    "max": 100
+   },
+   "startIndoorsWeeksBeforeLastFrost": [
+    8,
+    10
+   ],
+   "transplantDaysAfterLastFrost": [
+    7,
+    28
+   ],
+   "directSowDaysRelativeToLastFrost": null,
+   "spacingIn": 18,
+   "rowSpacingIn": 30,
+   "depthIn": 0.25,
+   "germinationTempF": 75,
+   "frostTolerant": false,
+   "sun": "full",
+   "water": "high",
+   "family": "Solanaceae",
+   "gddBaseF": 50,
+   "gddToMaturity": 2600,
+   "notes": "Heat develops late in the season.",
+   "companions": [
+    "tomato"
+   ],
+   "antagonists": [],
+   "commonPests": [
+    "aphid",
+    "bacterial spot"
+   ],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "eggplant",
+   "commonName": "Eggplant",
+   "scientificName": "Solanum melongena",
+   "season": "warm",
+   "daysToHarvest": {
+    "min": 70,
+    "max": 90
+   },
+   "startIndoorsWeeksBeforeLastFrost": [
+    8,
+    10
+   ],
+   "transplantDaysAfterLastFrost": [
+    7,
+    21
+   ],
+   "directSowDaysRelativeToLastFrost": null,
+   "spacingIn": 24,
+   "rowSpacingIn": 36,
+   "depthIn": 0.25,
+   "germinationTempF": 75,
+   "frostTolerant": false,
+   "sun": "full",
+   "water": "high",
+   "family": "Solanaceae",
+   "gddBaseF": 50,
+   "gddToMaturity": 2800,
+   "notes": "Needs sustained heat; protect from cold nights.",
+   "companions": [
+    "tomato"
+   ],
+   "antagonists": [],
+   "commonPests": [
+    "aphid",
+    "flea beetle"
+   ],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "cucumber",
+   "commonName": "Cucumber",
+   "scientificName": "Cucumis sativus",
+   "season": "warm",
+   "daysToHarvest": {
+    "min": 45,
+    "max": 70
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": [
+    0,
+    14
+   ],
+   "directSowDaysRelativeToLastFrost": [
+    7,
+    21
+   ],
+   "spacingIn": 12,
+   "rowSpacingIn": 36,
+   "depthIn": 0.75,
+   "germinationTempF": 70,
+   "frostTolerant": false,
+   "sun": "full",
+   "water": "high",
+   "family": "Cucurbitaceae",
+   "gddBaseF": 50,
+   "gddToMaturity": 1100,
+   "notes": "Pick daily. Overhead water invites mildew.",
+   "companions": [
+    "basil",
+    "pea"
+   ],
+   "antagonists": [],
+   "commonPests": [
+    "cucumber beetle",
+    "powdery mildew",
+    "aphid"
+   ],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "zucchini",
+   "commonName": "Zucchini",
+   "scientificName": "Cucurbita pepo",
+   "season": "warm",
+   "daysToHarvest": {
+    "min": 45,
+    "max": 60
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": [
+    0,
+    14
+   ],
+   "directSowDaysRelativeToLastFrost": [
+    7,
+    21
+   ],
+   "spacingIn": 24,
+   "rowSpacingIn": 48,
+   "depthIn": 0.75,
+   "germinationTempF": 70,
+   "frostTolerant": false,
+   "sun": "full",
+   "water": "high",
+   "family": "Cucurbitaceae",
+   "gddBaseF": 50,
+   "gddToMaturity": 1000,
+   "notes": "Overproduces fast; harvest young.",
+   "companions": [
+    "lettuce"
+   ],
+   "antagonists": [],
+   "commonPests": [
+    "squash bug",
+    "powdery mildew"
+   ],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "melon",
+   "commonName": "Melon (cantaloupe)",
+   "scientificName": "Cucumis melo",
+   "season": "warm",
+   "daysToHarvest": {
+    "min": 70,
+    "max": 90
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": [
+    7,
+    21
+   ],
+   "directSowDaysRelativeToLastFrost": [
+    14,
+    28
+   ],
+   "spacingIn": 24,
+   "rowSpacingIn": 48,
+   "depthIn": 0.75,
+   "germinationTempF": 70,
+   "frostTolerant": false,
+   "sun": "full",
+   "water": "high",
+   "family": "Cucurbitaceae",
+   "gddBaseF": 50,
+   "gddToMaturity": 1500,
+   "notes": "Needs a long hot season.",
+   "companions": [
+    "carrot"
+   ],
+   "antagonists": [],
+   "commonPests": [
+    "melon aphid",
+    "fusarium"
+   ],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "watermelon",
+   "commonName": "Watermelon",
+   "scientificName": "Citrullus lanatus",
+   "season": "warm",
+   "daysToHarvest": {
+    "min": 80,
+    "max": 100
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": [
+    7,
+    21
+   ],
+   "directSowDaysRelativeToLastFrost": [
+    14,
+    28
+   ],
+   "spacingIn": 36,
+   "rowSpacingIn": 72,
+   "depthIn": 1,
+   "germinationTempF": 70,
+   "frostTolerant": false,
+   "sun": "full",
+   "water": "high",
+   "family": "Cucurbitaceae",
+   "gddBaseF": 50,
+   "gddToMaturity": 1600,
+   "notes": "Needs heat and a long season; heavy feeder.",
+   "companions": [
+    "corn"
+   ],
+   "antagonists": [],
+   "commonPests": [
+    "cucumber beetle",
+    "aphid"
+   ],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "squash-summer",
+   "commonName": "Summer squash",
+   "scientificName": "Cucurbita pepo",
+   "season": "warm",
+   "daysToHarvest": {
+    "min": 45,
+    "max": 60
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": [
+    0,
+    14
+   ],
+   "directSowDaysRelativeToLastFrost": [
+    7,
+    21
+   ],
+   "spacingIn": 24,
+   "rowSpacingIn": 48,
+   "depthIn": 0.75,
+   "germinationTempF": 70,
+   "frostTolerant": false,
+   "sun": "full",
+   "water": "high",
+   "family": "Cucurbitaceae",
+   "gddBaseF": 50,
+   "gddToMaturity": 1000,
+   "notes": "Harvest frequently.",
+   "companions": [
+    "lettuce"
+   ],
+   "antagonists": [],
+   "commonPests": [
+    "squash bug",
+    "vine borer"
+   ],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "squash-winter",
+   "commonName": "Winter squash",
+   "scientificName": "Cucurbita maxima",
+   "season": "warm",
+   "daysToHarvest": {
+    "min": 85,
+    "max": 110
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": [
+    7,
+    21
+   ],
+   "directSowDaysRelativeToLastFrost": [
+    14,
+    28
+   ],
+   "spacingIn": 36,
+   "rowSpacingIn": 60,
+   "depthIn": 1,
+   "germinationTempF": 60,
+   "frostTolerant": false,
+   "sun": "full",
+   "water": "high",
+   "family": "Cucurbitaceae",
+   "gddBaseF": 50,
+   "gddToMaturity": 1700,
+   "notes": "Cure harvested fruit before storage.",
+   "companions": [
+    "corn"
+   ],
+   "antagonists": [],
+   "commonPests": [
+    "squash bug",
+    "vine borer"
+   ],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "pumpkin",
+   "commonName": "Pumpkin",
+   "scientificName": "Cucurbita pepo",
+   "season": "warm",
+   "daysToHarvest": {
+    "min": 85,
+    "max": 110
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": [
+    7,
+    21
+   ],
+   "directSowDaysRelativeToLastFrost": [
+    14,
+    28
+   ],
+   "spacingIn": 36,
+   "rowSpacingIn": 60,
+   "depthIn": 1,
+   "germinationTempF": 60,
+   "frostTolerant": false,
+   "sun": "full",
+   "water": "high",
+   "family": "Cucurbitaceae",
+   "gddBaseF": 50,
+   "gddToMaturity": 1700,
+   "notes": "Cure 10-14 days before storage.",
+   "companions": [
+    "corn"
+   ],
+   "antagonists": [],
+   "commonPests": [
+    "squash bug"
+   ],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "bean-pole",
+   "commonName": "Pole bean",
+   "scientificName": "Phaseolus vulgaris",
+   "season": "warm",
+   "daysToHarvest": {
+    "min": 55,
+    "max": 75
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": null,
+   "directSowDaysRelativeToLastFrost": [
+    7,
+    14
+   ],
+   "spacingIn": 6,
+   "rowSpacingIn": 36,
+   "depthIn": 1,
+   "germinationTempF": 60,
+   "frostTolerant": false,
+   "sun": "full",
+   "water": "medium",
+   "family": "Fabaceae",
+   "gddBaseF": 50,
+   "gddToMaturity": 900,
+   "notes": "Trellis; pick often for continued production.",
+   "companions": [
+    "carrot"
+   ],
+   "antagonists": [],
+   "commonPests": [
+    "bean beetle",
+    "rust"
+   ],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "bean-bush",
+   "commonName": "Bush bean",
+   "scientificName": "Phaseolus vulgaris",
+   "season": "warm",
+   "daysToHarvest": {
+    "min": 45,
+    "max": 60
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": null,
+   "directSowDaysRelativeToLastFrost": [
+    7,
+    14
+   ],
+   "spacingIn": 6,
+   "rowSpacingIn": 24,
+   "depthIn": 1,
+   "germinationTempF": 60,
+   "frostTolerant": false,
+   "sun": "full",
+   "water": "medium",
+   "family": "Fabaceae",
+   "gddBaseF": 50,
+   "gddToMaturity": 800,
+   "notes": "Succession sow every 2-3 weeks.",
+   "companions": [
+    "carrot"
+   ],
+   "antagonists": [],
+   "commonPests": [
+    "bean beetle",
+    "rust"
+   ],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "pea",
+   "commonName": "Pea",
+   "scientificName": "Pisum sativum",
+   "season": "cool",
+   "daysToHarvest": {
+    "min": 55,
+    "max": 75
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": null,
+   "directSowDaysRelativeToLastFrost": [
+    -42,
+    -28
+   ],
+   "spacingIn": 2,
+   "rowSpacingIn": 24,
+   "depthIn": 1,
+   "germinationTempF": 40,
+   "frostTolerant": true,
+   "sun": "full",
+   "water": "medium",
+   "family": "Fabaceae",
+   "gddBaseF": 40,
+   "gddToMaturity": 700,
+   "notes": "Sow as soon as soil can be worked. Fades in heat.",
+   "companions": [
+    "carrot"
+   ],
+   "antagonists": [],
+   "commonPests": [
+    "pea aphid",
+    "downy mildew"
+   ],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "lettuce",
+   "commonName": "Lettuce",
+   "scientificName": "Lactuca sativa",
+   "season": "cool",
+   "daysToHarvest": {
+    "min": 35,
+    "max": 55
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": null,
+   "directSowDaysRelativeToLastFrost": [
+    -42,
+    -28
+   ],
+   "spacingIn": 10,
+   "rowSpacingIn": 18,
+   "depthIn": 0.25,
+   "germinationTempF": 45,
+   "frostTolerant": true,
+   "sun": "partial",
+   "water": "medium",
+   "family": "Asteraceae",
+   "gddBaseF": 40,
+   "gddToMaturity": 500,
+   "notes": "Bolts in heat; shade in summer. Water evenly.",
+   "companions": [
+    "carrot"
+   ],
+   "antagonists": [],
+   "commonPests": [
+    "aphid",
+    "slug",
+    "lettuce drop"
+   ],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "kale",
+   "commonName": "Kale",
+   "scientificName": "Brassica oleracea",
+   "season": "cool",
+   "daysToHarvest": {
+    "min": 55,
+    "max": 75
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": null,
+   "directSowDaysRelativeToLastFrost": [
+    -42,
+    -28
+   ],
+   "spacingIn": 18,
+   "rowSpacingIn": 30,
+   "depthIn": 0.5,
+   "germinationTempF": 45,
+   "frostTolerant": true,
+   "sun": "full",
+   "water": "medium",
+   "family": "Brassicaceae",
+   "gddBaseF": 40,
+   "gddToMaturity": 900,
+   "notes": "Frost sweetens leaves. Cut outer leaves first.",
+   "companions": [
+    "beet"
+   ],
+   "antagonists": [],
+   "commonPests": [
+    "cabbage worm",
+    "aphid"
+   ],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "spinach",
+   "commonName": "Spinach",
+   "scientificName": "Spinacia oleracea",
+   "season": "cool",
+   "daysToHarvest": {
+    "min": 35,
+    "max": 50
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": null,
+   "directSowDaysRelativeToLastFrost": [
+    -42,
+    -28
+   ],
+   "spacingIn": 6,
+   "rowSpacingIn": 18,
+   "depthIn": 0.75,
+   "germinationTempF": 45,
+   "frostTolerant": true,
+   "sun": "partial",
+   "water": "medium",
+   "family": "Amaranthaceae",
+   "gddBaseF": 40,
+   "gddToMaturity": 450,
+   "notes": "Bolts in heat; sow in fall for winter harvest in mild zones.",
+   "companions": [
+    "lettuce"
+   ],
+   "antagonists": [],
+   "commonPests": [
+    "downy mildew",
+    "leaf miner"
+   ],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "carrot",
+   "commonName": "Carrot",
+   "scientificName": "Daucus carota",
+   "season": "cool",
+   "daysToHarvest": {
+    "min": 65,
+    "max": 80
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": null,
+   "directSowDaysRelativeToLastFrost": [
+    -28,
+    -14
+   ],
+   "spacingIn": 2,
+   "rowSpacingIn": 18,
+   "depthIn": 0.25,
+   "germinationTempF": 45,
+   "frostTolerant": true,
+   "sun": "full",
+   "water": "medium",
+   "family": "Apiaceae",
+   "gddBaseF": 40,
+   "gddToMaturity": 800,
+   "notes": "Thin to spacing. Keep soil evenly moist.",
+   "companions": [
+    "tomato"
+   ],
+   "antagonists": [],
+   "commonPests": [
+    "carrot rust fly",
+    "aster yellows"
+   ],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "radish",
+   "commonName": "Radish",
+   "scientificName": "Raphanus sativus",
+   "season": "cool",
+   "daysToHarvest": {
+    "min": 20,
+    "max": 30
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": null,
+   "directSowDaysRelativeToLastFrost": [
+    -28,
+    -14
+   ],
+   "spacingIn": 2,
+   "rowSpacingIn": 12,
+   "depthIn": 0.5,
+   "germinationTempF": 45,
+   "frostTolerant": true,
+   "sun": "full",
+   "water": "medium",
+   "family": "Brassicaceae",
+   "gddBaseF": 40,
+   "gddToMaturity": 250,
+   "notes": "Fast crop. Pungency rises in drought.",
+   "companions": [
+    "lettuce"
+   ],
+   "antagonists": [],
+   "commonPests": [
+    "flea beetle"
+   ],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "beet",
+   "commonName": "Beet",
+   "scientificName": "Beta vulgaris",
+   "season": "cool",
+   "daysToHarvest": {
+    "min": 55,
+    "max": 70
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": null,
+   "directSowDaysRelativeToLastFrost": [
+    -28,
+    -14
+   ],
+   "spacingIn": 4,
+   "rowSpacingIn": 18,
+   "depthIn": 0.75,
+   "germinationTempF": 45,
+   "frostTolerant": true,
+   "sun": "full",
+   "water": "medium",
+   "family": "Amaranthaceae",
+   "gddBaseF": 40,
+   "gddToMaturity": 750,
+   "notes": "Thin; harvest roots before they turn woody.",
+   "companions": [
+    "kale"
+   ],
+   "antagonists": [],
+   "commonPests": [
+    "leaf miner",
+    "rust"
+   ],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "onion",
+   "commonName": "Onion",
+   "scientificName": "Allium cepa",
+   "season": "cool",
+   "daysToHarvest": {
+    "min": 90,
+    "max": 110
+   },
+   "startIndoorsWeeksBeforeLastFrost": [
+    6,
+    8
+   ],
+   "transplantDaysAfterLastFrost": [
+    14,
+    28
+   ],
+   "directSowDaysRelativeToLastFrost": [
+    -42,
+    -28
+   ],
+   "spacingIn": 4,
+   "rowSpacingIn": 12,
+   "depthIn": 0.5,
+   "germinationTempF": 50,
+   "frostTolerant": true,
+   "sun": "full",
+   "water": "medium",
+   "family": "Amaryllidaceae",
+   "gddBaseF": 40,
+   "gddToMaturity": 1100,
+   "notes": "Transplants work easier than seed. Keep moist until bulbs form.",
+   "companions": [
+    "carrot"
+   ],
+   "antagonists": [],
+   "commonPests": [
+    "thrips",
+    "onion maggot"
+   ],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "garlic",
+   "commonName": "Garlic",
+   "scientificName": "Allium sativum",
+   "season": "cool",
+   "daysToHarvest": {
+    "min": 90,
+    "max": 120
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": null,
+   "directSowDaysRelativeToLastFrost": [
+    -56,
+    -42
+   ],
+   "spacingIn": 4,
+   "rowSpacingIn": 12,
+   "depthIn": 1,
+   "germinationTempF": 40,
+   "frostTolerant": true,
+   "sun": "full",
+   "water": "medium",
+   "family": "Amaryllidaceae",
+   "gddBaseF": 40,
+   "gddToMaturity": 1200,
+   "notes": "Plant cloves in fall, 4-6 weeks before ground freezes.",
+   "companions": [
+    "lettuce"
+   ],
+   "antagonists": [],
+   "commonPests": [
+    "rust",
+    "white rot"
+   ],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "potato",
+   "commonName": "Potato",
+   "scientificName": "Solanum tuberosum",
+   "season": "cool",
+   "daysToHarvest": {
+    "min": 70,
+    "max": 100
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": null,
+   "directSowDaysRelativeToLastFrost": [
+    -14,
+    0
+   ],
+   "spacingIn": 12,
+   "rowSpacingIn": 36,
+   "depthIn": 4,
+   "germinationTempF": 45,
+   "frostTolerant": true,
+   "sun": "full",
+   "water": "high",
+   "family": "Solanaceae",
+   "gddBaseF": 45,
+   "gddToMaturity": 1400,
+   "notes": "Hill soil as stems grow. Keep tubers covered to prevent greening.",
+   "companions": [
+    "bean-bush"
+   ],
+   "antagonists": [],
+   "commonPests": [
+    "Colorado potato beetle",
+    "scab",
+    "blight"
+   ],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "corn",
+   "commonName": "Sweet corn",
+   "scientificName": "Zea mays",
+   "season": "warm",
+   "daysToHarvest": {
+    "min": 65,
+    "max": 85
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": null,
+   "directSowDaysRelativeToLastFrost": [
+    7,
+    21
+   ],
+   "spacingIn": 10,
+   "rowSpacingIn": 36,
+   "depthIn": 1,
+   "germinationTempF": 60,
+   "frostTolerant": false,
+   "sun": "full",
+   "water": "high",
+   "family": "Poaceae",
+   "gddBaseF": 50,
+   "gddToMaturity": 1300,
+   "notes": "Plant in blocks, not single rows, for pollination.",
+   "companions": [
+    "pea"
+   ],
+   "antagonists": [],
+   "commonPests": [
+    "corn earworm",
+    "aphid"
+   ],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "broccoli",
+   "commonName": "Broccoli",
+   "scientificName": "Brassica oleracea",
+   "season": "cool",
+   "daysToHarvest": {
+    "min": 55,
+    "max": 75
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": null,
+   "directSowDaysRelativeToLastFrost": [
+    -28,
+    -14
+   ],
+   "spacingIn": 18,
+   "rowSpacingIn": 30,
+   "depthIn": 0.5,
+   "germinationTempF": 45,
+   "frostTolerant": true,
+   "sun": "full",
+   "water": "medium",
+   "family": "Brassicaceae",
+   "gddBaseF": 40,
+   "gddToMaturity": 950,
+   "notes": "Head forms in cool weather. Harvest before yellow flowers.",
+   "companions": [
+    "lettuce"
+   ],
+   "antagonists": [],
+   "commonPests": [
+    "cabbage worm",
+    "aphid"
+   ],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "cauliflower",
+   "commonName": "Cauliflower",
+   "scientificName": "Brassica oleracea",
+   "season": "cool",
+   "daysToHarvest": {
+    "min": 55,
+    "max": 75
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": null,
+   "directSowDaysRelativeToLastFrost": [
+    -28,
+    -14
+   ],
+   "spacingIn": 18,
+   "rowSpacingIn": 30,
+   "depthIn": 0.5,
+   "germinationTempF": 45,
+   "frostTolerant": true,
+   "sun": "full",
+   "water": "medium",
+   "family": "Brassicaceae",
+   "gddBaseF": 40,
+   "gddToMaturity": 950,
+   "notes": "Needs steady cool weather; blanch heads.",
+   "companions": [
+    "lettuce"
+   ],
+   "antagonists": [],
+   "commonPests": [
+    "cabbage worm"
+   ],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "cabbage",
+   "commonName": "Cabbage",
+   "scientificName": "Brassica oleracea",
+   "season": "cool",
+   "daysToHarvest": {
+    "min": 60,
+    "max": 85
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": null,
+   "directSowDaysRelativeToLastFrost": [
+    -28,
+    -14
+   ],
+   "spacingIn": 18,
+   "rowSpacingIn": 30,
+   "depthIn": 0.5,
+   "germinationTempF": 45,
+   "frostTolerant": true,
+   "sun": "full",
+   "water": "medium",
+   "family": "Brassicaceae",
+   "gddBaseF": 40,
+   "gddToMaturity": 1000,
+   "notes": "Harvest before hard frosts split heads.",
+   "companions": [
+    "beet"
+   ],
+   "antagonists": [],
+   "commonPests": [
+    "cabbage worm",
+    "aphid"
+   ],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "turnip",
+   "commonName": "Turnip",
+   "scientificName": "Brassica rapa",
+   "season": "cool",
+   "daysToHarvest": {
+    "min": 35,
+    "max": 50
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": null,
+   "directSowDaysRelativeToLastFrost": [
+    -28,
+    -14
+   ],
+   "spacingIn": 4,
+   "rowSpacingIn": 18,
+   "depthIn": 0.5,
+   "germinationTempF": 45,
+   "frostTolerant": true,
+   "sun": "full",
+   "water": "medium",
+   "family": "Brassicaceae",
+   "gddBaseF": 40,
+   "gddToMaturity": 450,
+   "notes": "Roots and greens both edible. Fall crop excels.",
+   "companions": [
+    "lettuce"
+   ],
+   "antagonists": [],
+   "commonPests": [
+    "flea beetle"
+   ],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "kohlrabi",
+   "commonName": "Kohlrabi",
+   "scientificName": "Brassica oleracea",
+   "season": "cool",
+   "daysToHarvest": {
+    "min": 45,
+    "max": 60
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": null,
+   "directSowDaysRelativeToLastFrost": [
+    -28,
+    -14
+   ],
+   "spacingIn": 8,
+   "rowSpacingIn": 18,
+   "depthIn": 0.5,
+   "germinationTempF": 45,
+   "frostTolerant": true,
+   "sun": "full",
+   "water": "medium",
+   "family": "Brassicaceae",
+   "gddBaseF": 40,
+   "gddToMaturity": 600,
+   "notes": "Harvest bulbs 2-3 inches across before they toughen.",
+   "companions": [
+    "lettuce"
+   ],
+   "antagonists": [],
+   "commonPests": [
+    "cabbage worm"
+   ],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "celery",
+   "commonName": "Celery",
+   "scientificName": "Apium graveolens",
+   "season": "cool",
+   "daysToHarvest": {
+    "min": 90,
+    "max": 120
+   },
+   "startIndoorsWeeksBeforeLastFrost": [
+    10,
+    12
+   ],
+   "transplantDaysAfterLastFrost": [
+    14,
+    28
+   ],
+   "directSowDaysRelativeToLastFrost": null,
+   "spacingIn": 6,
+   "rowSpacingIn": 18,
+   "depthIn": 0.25,
+   "germinationTempF": 55,
+   "frostTolerant": true,
+   "sun": "full",
+   "water": "high",
+   "family": "Apiaceae",
+   "gddBaseF": 45,
+   "gddToMaturity": 1400,
+   "notes": "Slow; start early indoors, keep soil very moist.",
+   "companions": [
+    "lettuce"
+   ],
+   "antagonists": [],
+   "commonPests": [
+    "aphid",
+    "celery leaf tier"
+   ],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "leek",
+   "commonName": "Leek",
+   "scientificName": "Allium ampeloprasum",
+   "season": "cool",
+   "daysToHarvest": {
+    "min": 80,
+    "max": 110
+   },
+   "startIndoorsWeeksBeforeLastFrost": [
+    6,
+    8
+   ],
+   "transplantDaysAfterLastFrost": [
+    14,
+    28
+   ],
+   "directSowDaysRelativeToLastFrost": [
+    -28,
+    -14
+   ],
+   "spacingIn": 4,
+   "rowSpacingIn": 12,
+   "depthIn": 0.5,
+   "germinationTempF": 50,
+   "frostTolerant": true,
+   "sun": "full",
+   "water": "medium",
+   "family": "Amaryllidaceae",
+   "gddBaseF": 40,
+   "gddToMaturity": 1100,
+   "notes": "Taller onion; blanch by hilling soil.",
+   "companions": [
+    "carrot"
+   ],
+   "antagonists": [],
+   "commonPests": [],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "shallot",
+   "commonName": "Shallot",
+   "scientificName": "Allium cepa",
+   "season": "cool",
+   "daysToHarvest": {
+    "min": 90,
+    "max": 120
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": null,
+   "directSowDaysRelativeToLastFrost": [
+    -28,
+    -14
+   ],
+   "spacingIn": 4,
+   "rowSpacingIn": 12,
+   "depthIn": 1,
+   "germinationTempF": 45,
+   "frostTolerant": true,
+   "sun": "full",
+   "water": "medium",
+   "family": "Amaryllidaceae",
+   "gddBaseF": 40,
+   "gddToMaturity": 1200,
+   "notes": "Sets or divisions; cures like onions.",
+   "companions": [
+    "carrot"
+   ],
+   "antagonists": [],
+   "commonPests": [],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "strawberry",
+   "commonName": "Strawberry",
+   "scientificName": "Fragaria x ananassa",
+   "season": "cool",
+   "daysToHarvest": {
+    "min": 60,
+    "max": 120
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": null,
+   "directSowDaysRelativeToLastFrost": [
+    -28,
+    -14
+   ],
+   "spacingIn": 12,
+   "rowSpacingIn": 18,
+   "depthIn": 0.25,
+   "germinationTempF": 50,
+   "frostTolerant": true,
+   "sun": "full",
+   "water": "medium",
+   "family": "Rosaceae",
+   "gddBaseF": 40,
+   "gddToMaturity": 1200,
+   "notes": "Perennial; runners make new plants. Mulch to keep fruit off soil.",
+   "companions": [
+    "bean-bush"
+   ],
+   "antagonists": [],
+   "commonPests": [
+    "slug",
+    "grey mold"
+   ],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "asparagus",
+   "commonName": "Asparagus",
+   "scientificName": "Asparagus officinalis",
+   "season": "cool",
+   "daysToHarvest": {
+    "min": 90,
+    "max": 120
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": null,
+   "directSowDaysRelativeToLastFrost": [
+    -42,
+    -28
+   ],
+   "spacingIn": 18,
+   "rowSpacingIn": 48,
+   "depthIn": 1.5,
+   "germinationTempF": 50,
+   "frostTolerant": true,
+   "sun": "full",
+   "water": "medium",
+   "family": "Asparagaceae",
+   "gddBaseF": 40,
+   "gddToMaturity": 1400,
+   "notes": "Perennial; no harvest in year one. Crowns work best.",
+   "companions": [
+    "tomato"
+   ],
+   "antagonists": [],
+   "commonPests": [
+    "asparagus beetle",
+    "aphid"
+   ],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "rhubarb",
+   "commonName": "Rhubarb",
+   "scientificName": "Rheum rhabarbarum",
+   "season": "cool",
+   "daysToHarvest": {
+    "min": 90,
+    "max": 120
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": null,
+   "directSowDaysRelativeToLastFrost": [
+    -42,
+    -28
+   ],
+   "spacingIn": 24,
+   "rowSpacingIn": 36,
+   "depthIn": 1,
+   "germinationTempF": 45,
+   "frostTolerant": true,
+   "sun": "full",
+   "water": "medium",
+   "family": "Polygonaceae",
+   "gddBaseF": 40,
+   "gddToMaturity": 1300,
+   "notes": "Perennial. Never eat the leaves.",
+   "companions": [
+    "lettuce"
+   ],
+   "antagonists": [],
+   "commonPests": [],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "dill",
+   "commonName": "Dill",
+   "scientificName": "Anethum graveolens",
+   "season": "warm",
+   "daysToHarvest": {
+    "min": 40,
+    "max": 55
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": null,
+   "directSowDaysRelativeToLastFrost": [
+    7,
+    21
+   ],
+   "spacingIn": 6,
+   "rowSpacingIn": 18,
+   "depthIn": 0.25,
+   "germinationTempF": 50,
+   "frostTolerant": false,
+   "sun": "full",
+   "water": "medium",
+   "family": "Apiaceae",
+   "gddBaseF": 50,
+   "gddToMaturity": 600,
+   "notes": "Self-seeds; harvest leaves young, flowers for seed.",
+   "companions": [
+    "cucumber"
+   ],
+   "antagonists": [],
+   "commonPests": [
+    "aphid"
+   ],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "cilantro",
+   "commonName": "Cilantro",
+   "scientificName": "Coriandrum sativum",
+   "season": "cool",
+   "daysToHarvest": {
+    "min": 40,
+    "max": 55
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": null,
+   "directSowDaysRelativeToLastFrost": [
+    -28,
+    -14
+   ],
+   "spacingIn": 6,
+   "rowSpacingIn": 12,
+   "depthIn": 0.25,
+   "germinationTempF": 50,
+   "frostTolerant": true,
+   "sun": "partial",
+   "water": "medium",
+   "family": "Apiaceae",
+   "gddBaseF": 40,
+   "gddToMaturity": 500,
+   "notes": "Bolts fast in heat; sow successionally.",
+   "companions": [
+    "carrot"
+   ],
+   "antagonists": [],
+   "commonPests": [
+    "aphid"
+   ],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "parsley",
+   "commonName": "Parsley",
+   "scientificName": "Petroselinum crispum",
+   "season": "cool",
+   "daysToHarvest": {
+    "min": 70,
+    "max": 90
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": null,
+   "directSowDaysRelativeToLastFrost": [
+    -28,
+    -14
+   ],
+   "spacingIn": 6,
+   "rowSpacingIn": 12,
+   "depthIn": 0.25,
+   "germinationTempF": 50,
+   "frostTolerant": true,
+   "sun": "full",
+   "water": "medium",
+   "family": "Apiaceae",
+   "gddBaseF": 40,
+   "gddToMaturity": 900,
+   "notes": "Slow to germinate (2-3 weeks).",
+   "companions": [
+    "tomato"
+   ],
+   "antagonists": [],
+   "commonPests": [
+    "leaf miner"
+   ],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "mint",
+   "commonName": "Mint",
+   "scientificName": "Mentha sp.",
+   "season": "both",
+   "daysToHarvest": {
+    "min": 60,
+    "max": 90
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": null,
+   "directSowDaysRelativeToLastFrost": [
+    0,
+    14
+   ],
+   "spacingIn": 12,
+   "rowSpacingIn": 24,
+   "depthIn": 0.25,
+   "germinationTempF": 50,
+   "frostTolerant": true,
+   "sun": "partial",
+   "water": "medium",
+   "family": "Lamiaceae",
+   "gddBaseF": 40,
+   "gddToMaturity": 800,
+   "notes": "Aggressive spreader \u2014 grow in a pot or barrier.",
+   "companions": [
+    "cucumber"
+   ],
+   "antagonists": [],
+   "commonPests": [],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "rosemary",
+   "commonName": "Rosemary",
+   "scientificName": "Rosmarinus officinalis",
+   "season": "warm",
+   "daysToHarvest": {
+    "min": 60,
+    "max": 90
+   },
+   "startIndoorsWeeksBeforeLastFrost": [
+    6,
+    8
+   ],
+   "transplantDaysAfterLastFrost": [
+    14,
+    28
+   ],
+   "directSowDaysRelativeToLastFrost": null,
+   "spacingIn": 18,
+   "rowSpacingIn": 30,
+   "depthIn": 0.25,
+   "germinationTempF": 60,
+   "frostTolerant": true,
+   "sun": "full",
+   "water": "low",
+   "family": "Lamiaceae",
+   "gddBaseF": 45,
+   "gddToMaturity": 900,
+   "notes": "Drought-tolerant once established. Hates wet winter soil.",
+   "companions": [
+    "carrot"
+   ],
+   "antagonists": [],
+   "commonPests": [],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "swiss-chard",
+   "commonName": "Swiss chard",
+   "scientificName": "Beta vulgaris",
+   "season": "both",
+   "daysToHarvest": {
+    "min": 50,
+    "max": 65
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": null,
+   "directSowDaysRelativeToLastFrost": [
+    -28,
+    -14
+   ],
+   "spacingIn": 12,
+   "rowSpacingIn": 18,
+   "depthIn": 0.75,
+   "germinationTempF": 45,
+   "frostTolerant": true,
+   "sun": "full",
+   "water": "medium",
+   "family": "Amaranthaceae",
+   "gddBaseF": 40,
+   "gddToMaturity": 700,
+   "notes": "Cut outer leaves; regrows.",
+   "companions": [
+    "beet"
+   ],
+   "antagonists": [],
+   "commonPests": [],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "arugula",
+   "commonName": "Arugula",
+   "scientificName": "Eruca vesicaria",
+   "season": "cool",
+   "daysToHarvest": {
+    "min": 25,
+    "max": 35
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": null,
+   "directSowDaysRelativeToLastFrost": [
+    -28,
+    -14
+   ],
+   "spacingIn": 4,
+   "rowSpacingIn": 12,
+   "depthIn": 0.25,
+   "germinationTempF": 45,
+   "frostTolerant": true,
+   "sun": "partial",
+   "water": "medium",
+   "family": "Brassicaceae",
+   "gddBaseF": 40,
+   "gddToMaturity": 300,
+   "notes": "Bolts quickly in heat; sow every 2 weeks.",
+   "companions": [
+    "lettuce"
+   ],
+   "antagonists": [],
+   "commonPests": [],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "mustard",
+   "commonName": "Mustard greens",
+   "scientificName": "Brassica juncea",
+   "season": "cool",
+   "daysToHarvest": {
+    "min": 35,
+    "max": 45
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": null,
+   "directSowDaysRelativeToLastFrost": [
+    -28,
+    -14
+   ],
+   "spacingIn": 4,
+   "rowSpacingIn": 12,
+   "depthIn": 0.5,
+   "germinationTempF": 45,
+   "frostTolerant": true,
+   "sun": "full",
+   "water": "medium",
+   "family": "Brassicaceae",
+   "gddBaseF": 40,
+   "gddToMaturity": 400,
+   "notes": "Fast greens; spicy.",
+   "companions": [
+    "lettuce"
+   ],
+   "antagonists": [],
+   "commonPests": [],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "fennel",
+   "commonName": "Fennel",
+   "scientificName": "Foeniculum vulgare",
+   "season": "both",
+   "daysToHarvest": {
+    "min": 70,
+    "max": 90
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": null,
+   "directSowDaysRelativeToLastFrost": [
+    0,
+    14
+   ],
+   "spacingIn": 12,
+   "rowSpacingIn": 18,
+   "depthIn": 0.5,
+   "germinationTempF": 55,
+   "frostTolerant": false,
+   "sun": "full",
+   "water": "medium",
+   "family": "Apiaceae",
+   "gddBaseF": 45,
+   "gddToMaturity": 1000,
+   "notes": "Bulb or fronds; self-seeds.",
+   "companions": [
+    "carrot"
+   ],
+   "antagonists": [],
+   "commonPests": [],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "horseradish",
+   "commonName": "Horseradish",
+   "scientificName": "Armoracia rusticana",
+   "season": "cool",
+   "daysToHarvest": {
+    "min": 90,
+    "max": 120
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": null,
+   "directSowDaysRelativeToLastFrost": [
+    -42,
+    -28
+   ],
+   "spacingIn": 12,
+   "rowSpacingIn": 18,
+   "depthIn": 1,
+   "germinationTempF": 45,
+   "frostTolerant": true,
+   "sun": "full",
+   "water": "medium",
+   "family": "Brassicaceae",
+   "gddBaseF": 40,
+   "gddToMaturity": 1200,
+   "notes": "Perennial; roots dig in fall.",
+   "companions": [
+    "lettuce"
+   ],
+   "antagonists": [],
+   "commonPests": [],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "sunflower",
+   "commonName": "Sunflower",
+   "scientificName": "Helianthus annuus",
+   "season": "warm",
+   "daysToHarvest": {
+    "min": 60,
+    "max": 80
+   },
+   "startIndoorsWeeksBeforeLastFrost": null,
+   "transplantDaysAfterLastFrost": null,
+   "directSowDaysRelativeToLastFrost": [
+    7,
+    21
+   ],
+   "spacingIn": 12,
+   "rowSpacingIn": 36,
+   "depthIn": 1,
+   "germinationTempF": 55,
+   "frostTolerant": false,
+   "sun": "full",
+   "water": "medium",
+   "family": "Asteraceae",
+   "gddBaseF": 50,
+   "gddToMaturity": 1100,
+   "notes": "Birds love it; harvest when the back turns yellow.",
+   "companions": [
+    "bean-bush"
+   ],
+   "antagonists": [],
+   "commonPests": [],
+   "source": "bundled (offline fallback)"
+  },
+  {
+   "slug": "artichoke",
+   "commonName": "Artichoke",
+   "scientificName": "Cynara cardunculus",
+   "season": "cool",
+   "daysToHarvest": {
+    "min": 90,
+    "max": 120
+   },
+   "startIndoorsWeeksBeforeLastFrost": [
+    4,
+    6
+   ],
+   "transplantDaysAfterLastFrost": [
+    14,
+    28
+   ],
+   "directSowDaysRelativeToLastFrost": null,
+   "spacingIn": 36,
+   "rowSpacingIn": 48,
+   "depthIn": 0.5,
+   "germinationTempF": 55,
+   "frostTolerant": true,
+   "sun": "full",
+   "water": "medium",
+   "family": "Asteraceae",
+   "gddBaseF": 45,
+   "gddToMaturity": 1500,
+   "notes": "Perennial in mild zones; needs a long season.",
+   "companions": [
+    "lettuce"
+   ],
+   "antagonists": [],
+   "commonPests": [
+    "aphid"
+   ],
+   "source": "bundled (offline fallback)"
+  }
+ ]
+}
