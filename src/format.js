@@ -155,6 +155,11 @@ export function formatSoil(s, place = "") {
   if (s.organicCarbonPct != null) bits.push(`organic carbon ~${s.organicCarbonPct}%`);
   for (const b of bits) lines.push(`  ${b}`);
   if (s.interpretation) lines.push(`  ${s.interpretation}`);
+  if (s.coordinates?.nudged) {
+    lines.push(
+      `  grid gap at the exact point — nearest SoilGrids cell with data is ~${s.coordinates.offsetKm} km away (${s.coordinates.latitude}, ${s.coordinates.longitude})`,
+    );
+  }
   if (s.recommendations?.length) {
     lines.push("");
     for (const r of s.recommendations.slice(0, 6)) lines.push(`  • ${r}`);

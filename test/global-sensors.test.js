@@ -944,3 +944,27 @@ test("sensors: tool registry exposes sensor_list / sensor_read / sensor_history 
   assert.equal(r.ok, true);
   assert.equal(r.count, 0);
 });
+
+test("soil: ring nudge picks the closest cell with data and labels the distance honestly", async () => {
+  const empty = { properties: { layers: SOILGRIDS_FIXTURE.properties.layers.map((l) => ({ name: l.name, depths: [{ label: "0-5cm", values: { mean: null } }] })) } };
+  let n = 0;
+  const r = await withFetch(async () => {
+    n++;
+    return jsonResp(n === 1 ? empty : SOILGRIDS_FIXTURE); // exact point empty, first ring hits
+  }, () => soilGridsProfile(51.5, -0.12));
+  assert.equal(r.ok, true);
+  assert.equal(r.coordinates.nudged, true);
+  // All ring candidates have data in this mock: the pick is the closest in km, and at 51.5°N
+  // a degree of longitude is shorter (cos 51.5° ≈ 0.62), so west (~1.4 km) beats north (~2.2 km).
+  assert.equal(r.coordinates.direction, "W");
+  assert.ok(r.coordinates.offsetKm > 0 && r.coordinates.offsetKm < 2, `offset ${r.coordinates.offsetKm} km`);
+  assert.match(r.note, /grid gap at your exact coordinate; this is the nearest cell with data/);
+  assert.match(r.note, /regional value, not your plot/);
+  assert.ok(n >= 2 && n <= 9, `exact call + one ring burst (saw ${n} calls)`);
+
+  // everything empty -> honest error mentioning the search radius, no fabricated soil
+  const fail = await withFetch(async () => jsonResp(empty), () => soilGridsProfile(39.9075, 116.39723));
+  assert.equal(fail.ok, false);
+  assert.match(fail.error, /no data at 39\.9075,116\.39723 \(or within ~22 km\)/);
+  assert.match(fail.error, /source gap, not a statement about your soil/);
+});

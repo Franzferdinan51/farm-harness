@@ -132,7 +132,7 @@ stores:  config.js (settings), sensors-store.js (sensors.json + sensor-log.jsonl
 
 ## Verification
 
-- `npm test` — 106 tests, 94 pass, 0 fail, 12 live tests skipped unless
+- `npm test` — 107 tests, 95 pass, 0 fail, 12 live tests skipped unless
   `LIVE=1`: mock-LLM agent loop + streaming, tool registry, CLI/TUI,
   formatters, slash commands, **global routing** (units/hemisphere/alerts/
   SoilGrids/ERA5 frost + GDD fallbacks with stubbed HTTP), **setup wizard**

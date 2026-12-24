@@ -225,7 +225,10 @@ size). Frost/planting windows that wrap the New Year (southern-hemisphere
 summer harvests) now roll over to the correct year.
 
 **Soil & air (3)** — `soil_profile` (SSURGO in the US, ISRIC SoilGrids 250 m
-worldwide with texture class + pH interpretation), `soil_moisture`
+worldwide with texture class + pH interpretation; if the 250 m grid has a gap
+at your exact point it probes an 8-direction ring up to ~22 km, uses the closest
+cell with data and says how far away it is — and if the service has no data it
+says so plainly instead of guessing), `soil_moisture`
 (modelled), `air_quality` (US AQI, PM2.5, PM10, ozone)
 
 **Diagnosis & identification (4)** — `diagnose_plant` (25-entry symptom KB,
@@ -270,7 +273,7 @@ publication), `journal_add`, `journal_list`, `journal_summary`
 ## Tests
 
 ```bash
-npm test          # 106 tests: agent loop, tools, TUI/CLI, global routing,
+npm test          # 107 tests: agent loop, tools, TUI/CLI, global routing,
                   # setup wizard, sensor parsers + real HTTP mock devices,
                   # image attachments (multimodal parts, CLI --image, caps),
                   # 206-crop catalog schema + hemp/cannabis/companion checks

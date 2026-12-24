@@ -27,15 +27,26 @@ function phNote(ph) {
   return "Strongly alkaline — nutrient lock-up likely; choosing adapted crops or adding organic matter helps.";
 }
 
+const DIR_NAMES = { N: "north", NE: "north-east", E: "east", SE: "south-east", S: "south", SW: "south-west", W: "west", NW: "north-west" };
+
+function haversineKm(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const toRad = (d) => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+
 /**
  * Global soil profile from ISRIC SoilGrids 250 m (0-5 cm, mean prediction).
  * Used outside the US (SSURGO is US-only) or when CropGraph/SSURGO fails.
  */
 export async function soilGridsProfile(lat, lon) {
-  const attempt = async (la, lo) => {
+  const attempt = async (la, lo, timeoutMs = 25000) => {
     const params = new URLSearchParams({ lon: String(lo), lat: String(la), depth: "0-5cm", value: "mean" });
     for (const p of ["phh2o", "sand", "clay", "silt", "soc", "nitrogen"]) params.append("property", p);
-    const data = await fetchJson(`https://rest.isric.org/soilgrids/v2.0/properties/query?${params}`, { timeoutMs: 25000 });
+    const data = await fetchJson(`https://rest.isric.org/soilgrids/v2.0/properties/query?${params}`, { timeoutMs });
     const layers = data?.properties?.layers || [];
     const raw = {};
     for (const l of layers) raw[l.name] = l.depths?.find((d) => d.label === "0-5cm")?.values?.mean ?? null;
@@ -58,29 +69,51 @@ export async function soilGridsProfile(lat, lon) {
   let vals = summarize(raw);
   let usedLat = lat;
   let usedLon = lon;
+  let gapKm = null;
+  let gapDir = null;
   if (vals.ph == null && vals.sand == null) {
-    // SoilGrids is a 250 m grid: cities, coast and ice can be empty. Nudge the point slightly before giving up.
-    for (const d of [0.01, -0.01, 0.02, -0.02]) {
-      try {
-        const v2 = summarize(await attempt(Number(lat) + d, Number(lon) + d));
-        if (v2.ph != null || v2.sand != null) {
-          vals = v2;
-          usedLat = Number(lat) + d;
-          usedLon = Number(lon) + d;
-          break;
-        }
-      } catch {
-        /* try the next offset */
+    // SoilGrids is a 250 m grid and has data gaps (cities, water, ice, and patchy
+    // no-data cells — observed around Beijing, Tokyo, Delhi, Iowa…). Probe a
+    // small ring around the point, nearest-first, and only accept a close cell.
+    const DIRS = [["N", 1, 0], ["NE", 0.7, 0.7], ["E", 0, 1], ["SE", -0.7, 0.7], ["S", -1, 0], ["SW", -0.7, -0.7], ["W", 0, -1], ["NW", 0.7, -0.7]];
+    // Probe nearest ring first, then wider (~2 km, ~9 km, ~22 km). Each ring is one
+    // parallel burst; stop at the first ring that has any data so the result is the
+    // closest available cell. The service occasionally returns all-null payloads
+    // even where data exists, so a cell gap is reported honestly, never filled with a guess.
+    const ringStart = Date.now();
+    outer: for (const r of [0.02, 0.08, 0.2]) {
+      if (Date.now() - ringStart > 12000) break; // keep interactive soil lookups bounded
+      const settled = await Promise.allSettled(
+        DIRS.map(([dir, ns, ew]) => attempt(Number(lat) + ns * r, Number(lon) + ew * r, 5000)),
+      );
+      let best = null;
+      for (let i = 0; i < settled.length; i++) {
+        if (settled[i].status !== "fulfilled") continue;
+        const v2 = summarize(settled[i].value);
+        if (v2.ph == null && v2.sand == null) continue;
+        const la2 = Number(lat) + DIRS[i][1] * r;
+        const lo2 = Number(lon) + DIRS[i][2] * r;
+        const km = haversineKm(lat, lon, la2, lo2);
+        if (!best || km < best.km) best = { km, dir: DIRS[i][0], la: la2, lo: lo2, vals: v2 };
+      }
+      if (best) {
+        vals = best.vals;
+        usedLat = best.la;
+        usedLon = best.lo;
+        gapKm = round1(best.km);
+        gapDir = best.dir;
+        break outer;
       }
     }
   }
+  const nudged = usedLat !== lat || usedLon !== lon;
   if (vals.ph == null && vals.sand == null) {
     return {
       ok: false,
       source: "ISRIC SoilGrids 250 m",
       error:
-        `SoilGrids has no data at ${lat},${lon} (coarse 250 m grid — city centres, water and ice can be empty). ` +
-        "A local soil test kit or your national soil survey will be more reliable.",
+        `SoilGrids has no data at ${lat},${lon} (or within ~22 km). The 250 m grid has real gaps — cities, water, ice and patchy no-data cells — ` +
+        "so this is a source gap, not a statement about your soil. A local soil test kit or your national soil survey will be more reliable.",
     };
   }
   const texture = textureClass(vals.sand, vals.clay, vals.silt);
@@ -90,7 +123,12 @@ export async function soilGridsProfile(lat, lon) {
     source: "ISRIC SoilGrids 250 m (global, 0-5 cm depth, mean prediction)",
     coverage: "global",
     method: "soilgrids",
-    coordinates: { latitude: round2(usedLat), longitude: round2(usedLon), nudged: usedLat !== lat || usedLon !== lon },
+    coordinates: {
+      latitude: round2(usedLat),
+      longitude: round2(usedLon),
+      nudged,
+      ...(nudged ? { offsetKm: gapKm, direction: gapDir, requested: { latitude: round2(lat), longitude: round2(lon) } } : {}),
+    },
     ph: vals.ph,
     texture,
     sandPct: vals.sand,
@@ -102,7 +140,10 @@ export async function soilGridsProfile(lat, lon) {
     interpretation,
     note:
       "Global 250 m modelled prediction, not a field survey. Texture class is approximate " +
-      "(from sand/clay/silt percentages). Confirm pH and nutrients with your own soil test.",
+      "(from sand/clay/silt percentages). Confirm pH and nutrients with your own soil test." +
+      (nudged
+        ? ` SoilGrids had a grid gap at your exact coordinate; this is the nearest cell with data (~${gapKm} km ${DIR_NAMES[gapDir] || gapDir} at ${round2(usedLat)},${round2(usedLon)}) — treat it as a regional value, not your plot.`
+        : ""),
   };
 }
 
