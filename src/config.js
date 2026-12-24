@@ -5,6 +5,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync, renameSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
+import { defaultUnitsFor, hemisphereFor, normalizeCountryCode } from "./region.js";
 
 export function configPath(env = process.env) {
   if (env.FARM_CONFIG) return env.FARM_CONFIG;
@@ -14,6 +15,11 @@ export function configPath(env = process.env) {
 /** Keys a user may set. `type` drives validation; `label` is shown by `config list`. */
 export const CONFIG_KEYS = {
   place: { type: "string", label: "Default place for /weather, /frost, /soil (e.g. 'Huber Heights, OH')" },
+  country: { type: "string", label: "Country name (set by setup; e.g. 'Australia')" },
+  countryCode: { type: "string", label: "ISO-3166 alpha-2 country code (set by setup; e.g. 'AU') — drives which national data sources are used" },
+  latitude: { type: "number", min: -90, max: 90, label: "Saved latitude in decimal degrees (set by setup)" },
+  longitude: { type: "number", min: -180, max: 180, label: "Saved longitude in decimal degrees (set by setup)" },
+  timezone: { type: "string", label: "IANA timezone (set by setup; e.g. 'Australia/Sydney')" },
   model: { type: "string", label: "Model id; empty = auto-discover the first loaded chat model" },
   baseUrl: { type: "string", label: "OpenAI-compatible endpoint (default http://127.0.0.1:1234/v1)" },
   units: { type: "enum", values: ["fahrenheit", "celsius"], label: "Default temperature units" },
@@ -109,15 +115,31 @@ function firstDefined(...candidates) {
 export function resolveConfig({ env = process.env, flags = {} } = {}) {
   const { path, values: file, warning } = loadConfig(env);
   const pick = (...args) => firstDefined(...args);
+  const asNum = (v) => {
+    if (v === undefined || v === null || v === "") return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  };
+  const unitsPicked = pick(flags.units, env.FARM_UNITS, file.units, "");
+  const countryCode = normalizeCountryCode(pick(flags.country, env.FARM_COUNTRY, file.countryCode, ""));
+  const latitude = asNum(pick(flags.latitude, env.FARM_LATITUDE, file.latitude));
+  const longitude = asNum(pick(flags.longitude, env.FARM_LONGITUDE, file.longitude));
   const cfg = {
     baseUrl: String(pick(flags["base-url"], env.FARM_BASE_URL, file.baseUrl, "http://127.0.0.1:1234/v1")).replace(/\/+$/, ""),
-    apiKey: env.FARM_API_KEY || "",
+    apiKey: env.FARM_API_KEY || env.OPENAI_API_KEY || "",
     model: String(pick(flags.model, env.FARM_MODEL, file.model, "") ?? ""),
     timeoutMs: Number(pick(flags.timeout, env.FARM_TIMEOUT_MS, file.timeoutMs, 120000)),
     maxSteps: Number(pick(flags["max-steps"], env.FARM_MAX_STEPS, file.maxSteps, 8)),
     temperature: Number(pick(flags.temperature, env.FARM_TEMPERATURE, file.temperature, 0.2)),
-    units: String(pick(flags.units, env.FARM_UNITS, file.units, "fahrenheit")),
+    units: ["fahrenheit", "celsius"].includes(unitsPicked) ? unitsPicked : defaultUnitsFor(countryCode),
+    unitsSource: ["fahrenheit", "celsius"].includes(unitsPicked) ? "explicit" : "country-default",
     place: String(pick(flags.place, env.FARM_PLACE, file.place, "") ?? ""),
+    country: String(pick(flags.countryName, env.FARM_COUNTRY_NAME, file.country, "") ?? ""),
+    countryCode,
+    latitude,
+    longitude,
+    timezone: String(pick(flags.timezone, env.FARM_TIMEZONE, file.timezone, "") ?? ""),
+    hemisphere: latitude != null ? hemisphereFor(latitude) : null,
     visionModel: String(pick(flags["vision-model"], env.FARM_VISION_MODEL, file.visionModel, "") ?? ""),
     cannaaiUrl: String(pick(flags.cannaai, env.FARM_CANNAAI_URL, file.cannaaiUrl, "") ?? ""),
     cannaaiToken: env.FARM_CANNAAI_TOKEN || "",

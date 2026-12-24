@@ -1,20 +1,134 @@
 // Soil + air connectors: CropGraph's SSURGO soil profile, Open-Meteo
 // modelled soil moisture, and Open-Meteo air quality.
 
-import { fetchJson, ToolError, round2 } from "../util.js";
+import { fetchJson, ToolError, round1, round2 } from "../util.js";
+import { US_CODES, inConus, normalizeCountryCode } from "../region.js";
 
-export async function soilProfile(lat, lon) {
+function textureClass(sand, clay, silt) {
+  if (sand == null || clay == null || silt == null) return null;
+  if (clay >= 40) return silt >= 40 ? "Silty clay" : sand >= 45 ? "Sandy clay" : "Clay";
+  if (clay >= 27) return silt >= 40 ? "Silty clay loam" : sand >= 45 ? "Sandy clay loam" : "Clay loam";
+  if (clay >= 20) return silt >= 53 ? "Silt loam" : sand >= 45 ? "Sandy clay loam" : "Loam";
+  if (silt >= 80) return "Silt";
+  if (silt >= 50) return "Silt loam";
+  if (sand >= 85) return "Sand";
+  if (sand >= 70) return "Loamy sand";
+  if (sand >= 52 || clay >= 7) return "Sandy loam";
+  return "Loam";
+}
+
+function phNote(ph) {
+  if (ph == null) return null;
+  if (ph < 5.0) return "Strongly acidic — many vegetables struggle; lime may be needed.";
+  if (ph < 5.8) return "Acidic — fine for blueberries, potatoes, conifers; most vegetables prefer a bit higher.";
+  if (ph < 6.6) return "Slightly acidic — good all-round range for most crops.";
+  if (ph <= 7.3) return "Neutral — good for most vegetables and many fruits.";
+  if (ph <= 8.4) return "Alkaline — iron/zinc/manganese availability drops; some crops may show chlorosis.";
+  return "Strongly alkaline — nutrient lock-up likely; choosing adapted crops or adding organic matter helps.";
+}
+
+/**
+ * Global soil profile from ISRIC SoilGrids 250 m (0-5 cm, mean prediction).
+ * Used outside the US (SSURGO is US-only) or when CropGraph/SSURGO fails.
+ */
+export async function soilGridsProfile(lat, lon) {
+  const attempt = async (la, lo) => {
+    const params = new URLSearchParams({ lon: String(lo), lat: String(la), depth: "0-5cm", value: "mean" });
+    for (const p of ["phh2o", "sand", "clay", "silt", "soc", "nitrogen"]) params.append("property", p);
+    const data = await fetchJson(`https://rest.isric.org/soilgrids/v2.0/properties/query?${params}`, { timeoutMs: 25000 });
+    const layers = data?.properties?.layers || [];
+    const raw = {};
+    for (const l of layers) raw[l.name] = l.depths?.find((d) => d.label === "0-5cm")?.values?.mean ?? null;
+    return raw;
+  };
+  const summarize = (raw) => ({
+    ph: raw.phh2o != null ? round2(raw.phh2o / 10) : null,
+    sand: raw.sand != null ? Math.round(raw.sand / 10) : null,
+    clay: raw.clay != null ? Math.round(raw.clay / 10) : null,
+    silt: raw.silt != null ? Math.round(raw.silt / 10) : null,
+    soc: raw.soc != null ? round1(raw.soc / 10) : null, // dg/kg -> g/kg
+    nitrogen: raw.nitrogen != null ? round2(raw.nitrogen / 100) : null, // cg/kg -> g/kg
+  });
+  let raw;
   try {
-    const data = await fetchJson(`https://api.cropgraph.com/api/soil?lat=${lat}&lng=${lon}`);
-    if (!data || data.error) throw new Error(data?.message || "no soil record");
-    return { ok: true, source: "CropGraph (USDA NRCS SSURGO via SDA REST)", ...data };
+    raw = await attempt(lat, lon);
   } catch (err) {
+    return { ok: false, source: "ISRIC SoilGrids 250 m", error: `SoilGrids request failed: ${err.message}.` };
+  }
+  let vals = summarize(raw);
+  let usedLat = lat;
+  let usedLon = lon;
+  if (vals.ph == null && vals.sand == null) {
+    // SoilGrids is a 250 m grid: cities, coast and ice can be empty. Nudge the point slightly before giving up.
+    for (const d of [0.01, -0.01, 0.02, -0.02]) {
+      try {
+        const v2 = summarize(await attempt(Number(lat) + d, Number(lon) + d));
+        if (v2.ph != null || v2.sand != null) {
+          vals = v2;
+          usedLat = Number(lat) + d;
+          usedLon = Number(lon) + d;
+          break;
+        }
+      } catch {
+        /* try the next offset */
+      }
+    }
+  }
+  if (vals.ph == null && vals.sand == null) {
     return {
       ok: false,
-      source: "CropGraph",
-      error: `Soil lookup failed: ${err.message}. SSURGO coverage may not include this coordinate.`,
+      source: "ISRIC SoilGrids 250 m",
+      error:
+        `SoilGrids has no data at ${lat},${lon} (coarse 250 m grid — city centres, water and ice can be empty). ` +
+        "A local soil test kit or your national soil survey will be more reliable.",
     };
   }
+  const texture = textureClass(vals.sand, vals.clay, vals.silt);
+  const interpretation = [texture ? `Approx. USDA texture: ${texture}.` : null, phNote(vals.ph)].filter(Boolean).join(" ");
+  return {
+    ok: true,
+    source: "ISRIC SoilGrids 250 m (global, 0-5 cm depth, mean prediction)",
+    coverage: "global",
+    method: "soilgrids",
+    coordinates: { latitude: round2(usedLat), longitude: round2(usedLon), nudged: usedLat !== lat || usedLon !== lon },
+    ph: vals.ph,
+    texture,
+    sandPct: vals.sand,
+    clayPct: vals.clay,
+    siltPct: vals.silt,
+    organicCarbonPct: vals.soc != null ? round2(vals.soc / 10) : null,
+    organicCarbonGkg: vals.soc,
+    nitrogenGkg: vals.nitrogen,
+    interpretation,
+    note:
+      "Global 250 m modelled prediction, not a field survey. Texture class is approximate " +
+      "(from sand/clay/silt percentages). Confirm pH and nutrients with your own soil test.",
+  };
+}
+
+export async function soilProfile(lat, lon, { countryCode = "" } = {}) {
+  const code = normalizeCountryCode(countryCode);
+  const us = US_CODES.has(code) || (!code && inConus(lat, lon));
+  if (us) {
+    try {
+      const data = await fetchJson(`https://api.cropgraph.com/api/soil?lat=${lat}&lng=${lon}`);
+      if (!data || data.error) throw new Error(data?.message || "no soil record");
+      return { ok: true, source: "CropGraph (USDA NRCS SSURGO via SDA REST)", ...data };
+    } catch (err) {
+      // SSURGO can be missing even in the US (urban, islands); fall back to the global grid.
+      const global = await soilGridsProfile(lat, lon);
+      if (global.ok) {
+        global.usSurveyNote = `USDA SSURGO lookup failed (${err.message}); showing SoilGrids instead.`;
+        return global;
+      }
+      return {
+        ok: false,
+        source: "CropGraph / SoilGrids",
+        error: `Soil lookup failed: ${err.message}. ${global.error}`,
+      };
+    }
+  }
+  return soilGridsProfile(lat, lon);
 }
 
 export async function soilMoisture(lat, lon, { days = 3 } = {}) {

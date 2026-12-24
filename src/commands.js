@@ -11,16 +11,18 @@ import { soilProfile } from "./tools/soil.js";
 import { moonPhase } from "./tools/almanac.js";
 import { journalPath, addEntry, listEntries, journalSummary } from "./journal-store.js";
 import { buildToolRegistry } from "./tools.js";
-import { formatWeather, formatAlerts, formatFrost, formatSoil, formatMoon, formatJournalSummary, formatTools, formatDoctor } from "./format.js";
+import { formatWeather, formatAlerts, formatFrost, formatSoil, formatMoon, formatJournalSummary, formatTools, formatDoctor, formatSensors, formatSensorHistory } from "./format.js";
 import { runDoctor } from "./doctor.js";
 import { formatSessionUsage } from "./usage.js";
 import { setConfigValue, unsetConfigValue } from "./config.js";
+import { listSensors, readSensors, sensorHistory } from "./tools/sensors.js";
+import { dataSourcesSummary, normalizeCountryCode } from "./region.js";
 import { VERSION } from "./version.js";
 
 function requirePlace(name, args, cfg) {
   const place = (args || "").trim() || (cfg.place || "").trim();
   if (!place) {
-    throw new Error(`No place given and no default place saved. Use /${name} <place>, or save one with: /place set Huber Heights, OH`);
+    throw new Error(`No place given and no default place saved. Use /${name} <place>, or run \`farm-harness setup\` (or /place set <place>) to save your location.`);
   }
   return place;
 }
@@ -48,30 +50,64 @@ export const SLASH_COMMANDS = [
     },
   },
   {
-    name: "alerts", args: "<place>", description: "Active NWS watches/warnings/advisories",
+    name: "alerts", args: "<place>", description: "Official weather alerts (US NWS · Canada ECCC · Europe Meteoalarm)",
     run: async (args, ctx) => {
+      const explicit = (args || "").trim();
       const place = requirePlace("alerts", args, ctx.cfg);
       const { hit, label } = await firstPlace(place);
-      const a = await weatherAlerts(hit.latitude, hit.longitude);
+      const cc = explicit ? hit.countryCode || "" : ctx.cfg.countryCode || hit.countryCode || "";
+      const a = await weatherAlerts(hit.latitude, hit.longitude, { countryCode: cc });
       ctx.say("system", formatAlerts(a, label));
     },
   },
   {
-    name: "frost", args: "<place>", description: "Hardiness zone + frost dates",
+    name: "frost", args: "<place>", description: "Hardiness zone + frost dates (USDA/CropGraph in the US, computed ERA5 normals elsewhere)",
     run: async (args, ctx) => {
+      const explicit = (args || "").trim();
       const place = requirePlace("frost", args, ctx.cfg);
       const { hit, label } = await firstPlace(place);
-      const z = await frostDates(hit.latitude, hit.longitude);
+      const cc = explicit ? hit.countryCode || "" : ctx.cfg.countryCode || hit.countryCode || "";
+      const z = await frostDates(hit.latitude, hit.longitude, { countryCode: cc });
       ctx.say("system", formatFrost(z, label));
     },
   },
   {
-    name: "soil", args: "<place>", description: "SSURGO soil profile",
+    name: "soil", args: "<place>", description: "Soil profile (SSURGO in the US, SoilGrids worldwide elsewhere)",
     run: async (args, ctx) => {
+      const explicit = (args || "").trim();
       const place = requirePlace("soil", args, ctx.cfg);
       const { hit, label } = await firstPlace(place);
-      const s = await soilProfile(hit.latitude, hit.longitude);
+      const cc = explicit ? hit.countryCode || "" : ctx.cfg.countryCode || hit.countryCode || "";
+      const s = await soilProfile(hit.latitude, hit.longitude, { countryCode: cc });
       ctx.say("system", formatSoil(s, label));
+    },
+  },
+  {
+    name: "sensors", args: "", description: "List configured sensor sources (weather station, Home Assistant, Ecowitt, DIY probe…)",
+    run: async (_a, ctx) => {
+      const r = listSensors();
+      ctx.say("system", formatSensors(r) + `\n\nAdd one: farm-harness sensors add <preset> --name <name> --url <url>  (presets: ${["ecowitt", "home-assistant", "ambient-weather", "weather-underground", "shelly", "tasmota", "generic"].join(", ")})`);
+    },
+  },
+  {
+    name: "read", args: "[sensor name]", description: "Read current sensor measurements (+ derived VPD/DLI and warnings) and log them",
+    run: async (args, ctx) => {
+      const name = (args || "").trim();
+      const r = await readSensors({ name, all: !name, log: true });
+      ctx.say("system", formatSensors(r));
+    },
+  },
+  {
+    name: "senslog", args: "[sensor name] [hours]", description: "Sensor trend summary from the local reading log (default: last 24 h)",
+    run: async (args, ctx) => {
+      const parts = (args || "").trim().split(/\s+/).filter(Boolean);
+      let hours = 24;
+      let name = "";
+      for (const p of parts) {
+        if (/^\d+$/.test(p)) hours = Number(p);
+        else name = [name, p].filter(Boolean).join(" ");
+      }
+      ctx.say("system", formatSensorHistory(sensorHistory({ name, hours })));
     },
   },
   {
@@ -142,24 +178,75 @@ export const SLASH_COMMANDS = [
     },
   },
   {
-    name: "place", args: "[set <place> | clear]", description: "Show or save the default place used by /weather, /alerts, /frost, /soil",
+    name: "place", args: "[set <place> | clear] | setup", description: "Show or change your saved location (country drives which national data sources are used)",
     run: async (args, ctx) => {
       const a = (args || "").trim();
+      const show = () => {
+        const c = ctx.cfg;
+        const loc = c.place || "(not set)";
+        const bits = [`place: ${loc}`];
+        if (c.countryCode) bits.push(`country: ${c.country || c.countryCode} (${c.countryCode})`);
+        if (c.latitude != null && c.longitude != null) bits.push(`coords: ${c.latitude}, ${c.longitude}`);
+        bits.push(`units: ${c.units}${c.unitsSource === "country-default" ? " (country default for " + (c.countryCode || "unknown") + ")" : ""}`);
+        let text = bits.join("\n");
+        if (c.countryCode || c.latitude != null) text += `\n\nData sources:\n${dataSourcesSummary(c.countryCode, c.latitude, c.longitude).replace(/^/gm, "  ")}`;
+        text += "\n\nChange: /place set <place> (geocodes and saves country/coords)  ·  full wizard: farm-harness setup";
+        return text;
+      };
       if (!a) {
-        ctx.say("system", `default place: ${ctx.cfg.place || "(not set)"}\nSet it with: /place set Huber Heights, OH`);
+        ctx.say("system", show());
         return;
       }
       if (/^clear$/i.test(a)) {
-        unsetConfigValue("place");
-        ctx.cfg.place = "";
-        ctx.say("system", "Default place cleared.");
+        for (const k of ["place", "country", "countryCode", "latitude", "longitude", "timezone"]) unsetConfigValue(k);
+        Object.assign(ctx.cfg, { place: "", country: "", countryCode: "", latitude: null, longitude: null, timezone: "", hemisphere: null });
+        ctx.say("system", "Saved location cleared.");
+        return;
+      }
+      if (/^setup$/i.test(a)) {
+        ctx.say("system", "Run the full setup wizard from your shell (asks place, shows country data sources, sets units):\n  farm-harness setup\nThen restart Farm Harness. /place set <place> also works inside the app.");
         return;
       }
       const value = a.replace(/^set\s+/i, "").trim();
       if (!value) throw new Error("Usage: /place set <place>");
-      setConfigValue("place", value);
-      ctx.cfg.place = value;
-      ctx.say("system", `Default place saved: ${value}`);
+      let saved = `Default place saved: ${value}`;
+      try {
+        const g = await geocode(value, { count: 1 });
+        const hit = g.results?.[0];
+        if (hit) {
+          const label = [hit.name, hit.admin1 || hit.country].filter(Boolean).join(", ");
+          const cc = normalizeCountryCode(hit.countryCode || hit.country_code);
+          setConfigValue("place", label);
+          setConfigValue("country", hit.country || "");
+          setConfigValue("countryCode", cc);
+          setConfigValue("latitude", hit.latitude);
+          setConfigValue("longitude", hit.longitude);
+          setConfigValue("timezone", hit.timezone || "");
+          Object.assign(ctx.cfg, {
+            place: label,
+            country: hit.country || "",
+            countryCode: cc,
+            latitude: hit.latitude,
+            longitude: hit.longitude,
+            timezone: hit.timezone || "",
+            hemisphere: hit.latitude < 0 ? "south" : "north",
+          });
+          saved =
+            `Default place saved: ${label}` +
+            (hit.country ? ` — ${hit.country}${cc ? " (" + cc + ")" : ""}` : "") +
+            `\nData sources:\n${dataSourcesSummary(cc, hit.latitude, hit.longitude).replace(/^/gm, "  ")}` +
+            (ctx.cfg.unitsSource === "country-default" ? `\nUnits follow the country default (${ctx.cfg.units}); change with /place setup or farm-harness config set units celsius|fahrenheit.` : "");
+        } else {
+          setConfigValue("place", value);
+          ctx.cfg.place = value;
+          saved += "\n(couldn't geocode it, so no country/coords saved — try 'City, Country' or run farm-harness setup)";
+        }
+      } catch {
+        setConfigValue("place", value);
+        ctx.cfg.place = value;
+        saved += "\n(offline: saved the name only; country/coords not updated)";
+      }
+      ctx.say("system", saved);
     },
   },
   {

@@ -28,6 +28,8 @@ import { compostRatio, limeCalc, mulchCalc } from "./tools/amendments.js";
 import { vpdCalc, dliCalc, ventilationCalc, growCostCalc, harvestCalc } from "./tools/growroom.js";
 import { diagnosePhoto } from "./tools/vision.js";
 import { cannaaiStatus, cannaaiPlants, cannaaiAlerts } from "./tools/cannaai.js";
+import { listSensors, readSensors, sensorHistory } from "./tools/sensors.js";
+import { US_CODES } from "./region.js";
 import { resolveConfig } from "./config.js";
 import { journalPath, addEntry, listEntries, journalSummary } from "./journal-store.js";
 
@@ -44,6 +46,7 @@ export const TOOL_CATEGORIES = {
   almanac: "Almanac & moon",
   journal: "Farm journal",
   web: "Web",
+  sensors: "Sensors & equipment (your hardware)",
   connectors: "Connectors (optional services)",
 };
 
@@ -67,6 +70,7 @@ export const TOOL_CATEGORY_MAP = {
   moon_phase: "almanac", almanac_lookup: "almanac",
   journal_add: "journal", journal_list: "journal", journal_summary: "journal",
   web_fetch: "web", web_search: "web",
+  sensor_list: "sensors", sensor_read: "sensors", sensor_history: "sensors",
   cannaai_status: "connectors", cannaai_plants: "connectors", cannaai_alerts: "connectors",
 };
 
@@ -85,21 +89,21 @@ export function buildToolRegistry(ctx = {}) {
     },
     {
       name: "weather_forecast",
-      description: "7-16 day forecast for a coordinate (Open-Meteo): current conditions, daily highs/lows, precipitation probability, ET0, and frost-risk days.",
+      description: "7-16 day forecast for any coordinate worldwide (Open-Meteo): current conditions, daily highs/lows, precipitation probability, ET0, and frost-risk days.",
       parameters: { type: "object", properties: { latitude: num("Latitude"), longitude: num("Longitude"), days: num("Forecast days, 1-16 (default 7)"), units: { type: "string", enum: ["fahrenheit", "celsius"] } }, required: ["latitude", "longitude"] },
-      handler: (a) => weatherForecast(a.latitude, a.longitude, { days: a.days ?? 7, units: a.units || "fahrenheit" }),
+      handler: (a) => weatherForecast(a.latitude, a.longitude, { days: a.days ?? 7, units: a.units || cfg.units || "fahrenheit" }),
     },
     {
       name: "weather_alerts",
-      description: "Active NWS watches/warnings/advisories for a US coordinate (frost, freeze, wind, flood, severe weather).",
-      parameters: { type: "object", properties: { latitude: num("Latitude"), longitude: num("Longitude") }, required: ["latitude", "longitude"] },
-      handler: (a) => weatherAlerts(a.latitude, a.longitude),
+      description: "Active official weather alerts for a coordinate, routed by country: US NWS watches/warnings/advisories, Environment Canada (ECCC) for Canada, Meteoalarm for 31 European countries. Elsewhere returns coverage \"none\" honestly — then point the grower to their national weather service.",
+      parameters: { type: "object", properties: { latitude: num("Latitude"), longitude: num("Longitude"), countryCode: str("ISO country code if known (e.g. 'AU', 'CA', 'FR'); the saved location's country is used automatically otherwise"), region: str("Optional region/state name to narrow European national feeds") }, required: ["latitude", "longitude"] },
+      handler: (a) => weatherAlerts(a.latitude, a.longitude, { countryCode: a.countryCode || cfg.countryCode || "", region: a.region || "" }),
     },
     {
       name: "frost_dates",
-      description: "USDA hardiness zone, average last-spring / first-fall frost dates and growing-season length for a coordinate.",
+      description: "Hardiness zone (USDA scale), average last-spring / first-fall frost dates and growing-season length. US: USDA zones + NOAA normals (CropGraph). Outside the US (or if that fails): computed from 10 years of ERA5 reanalysis at the coordinate — hemisphere-aware, averages not an official map.",
       parameters: { type: "object", properties: { latitude: num("Latitude"), longitude: num("Longitude") }, required: ["latitude", "longitude"] },
-      handler: (a) => frostDates(a.latitude, a.longitude),
+      handler: (a) => frostDates(a.latitude, a.longitude, { countryCode: cfg.countryCode || "" }),
     },
     {
       name: "crop_info",
@@ -121,9 +125,9 @@ export function buildToolRegistry(ctx = {}) {
     },
     {
       name: "planting_plan",
-      description: "What to plant at a coordinate right now, based on zone, climate, frost dates and season (CropGraph).",
+      description: "What to plant at a coordinate right now, based on zone, climate, frost dates and season. US: CropGraph. Everywhere else (or if CropGraph fails): dated planting windows computed from ERA5 frost normals + the bundled crop catalog.",
       parameters: { type: "object", properties: { latitude: num("Latitude"), longitude: num("Longitude") }, required: ["latitude", "longitude"] },
-      handler: (a) => plantingPlan(a.latitude, a.longitude),
+      handler: (a) => plantingPlan(a.latitude, a.longitude, { countryCode: cfg.countryCode || "" }),
     },
     {
       name: "diagnose_plant",
@@ -285,9 +289,9 @@ export function buildToolRegistry(ctx = {}) {
     },
     {
       name: "soil_profile",
-      description: "Soil survey profile for a coordinate (USDA NRCS SSURGO via CropGraph): soil series, drainage, texture, pH range, and crop recommendations.",
+      description: "Soil profile for a coordinate. US: USDA NRCS SSURGO survey (soil series, drainage, texture, pH range, crop recommendations) via CropGraph. Outside the US (or if SSURGO is missing): ISRIC SoilGrids 250 m — pH, sand/clay/silt, approximate USDA texture class, organic carbon.",
       parameters: { type: "object", properties: { latitude: num("Latitude"), longitude: num("Longitude") }, required: ["latitude", "longitude"] },
-      handler: (a) => soilProfile(a.latitude, a.longitude),
+      handler: (a) => soilProfile(a.latitude, a.longitude, { countryCode: cfg.countryCode || "" }),
     },
     {
       name: "soil_moisture",
@@ -363,7 +367,7 @@ export function buildToolRegistry(ctx = {}) {
     },
     {
       name: "gdd_predict",
-      description: "Predict harvest date from a plant date using 30-year climate normals (NOAA 1991-2020 via CropGraph) — a long-run estimate, unlike gdd_forecast (live forecast) and gdd_history (past season).",
+      description: "Predict harvest date from a plant date using climate normals: US NOAA 1991-2020 normals via CropGraph; outside the US computed from ERA5 reanalysis normals + bundled crop GDD targets — a long-run estimate, unlike gdd_forecast (live forecast) and gdd_history (past season).",
       parameters: { type: "object", properties: { latitude: num("Latitude"), longitude: num("Longitude"), crop: str("Crop name"), plantDate: str("Planting date YYYY-MM-DD") }, required: ["latitude", "longitude", "crop", "plantDate"] },
       handler: (a) => gddPredict(a.latitude, a.longitude, a.crop, a.plantDate),
     },
@@ -401,7 +405,13 @@ export function buildToolRegistry(ctx = {}) {
       name: "almanac_lookup",
       description: "Search Farmers' Almanac articles (farmersalmanac.com) on a topic and return excerpts. Best-effort web connector — the Almanac has no API. Mixes practical guidance with tradition; cross-check planting dates with frost_dates.",
       parameters: { type: "object", properties: { topic: str("Topic, e.g. 'when to plant tomatoes', 'moon planting'",) }, required: ["topic"] },
-      handler: (a) => almanacLookup(a.topic),
+      handler: async (a) => {
+        const r = await almanacLookup(a.topic);
+        if (cfg.countryCode && !US_CODES.has(cfg.countryCode)) {
+          r.note = "Farmers' Almanac is a US publication — check planting dates against frost_dates for your country instead.";
+        }
+        return r;
+      },
     },
     {
       name: "historical_weather",
@@ -555,6 +565,24 @@ export function buildToolRegistry(ctx = {}) {
         required: ["image"],
       },
       handler: (a) => diagnosePhoto(a, cfg),
+    },
+    {
+      name: "sensor_list",
+      description: "List the grower's configured sensor sources (weather station, Home Assistant, Ecowitt gateway, Shelly/Tasmota, DIY HTTP probe, …) with their type, URL and whether required env vars are set. Start here before reading sensors.",
+      parameters: { type: "object", properties: {} },
+      handler: () => listSensors(ctx.env || process.env),
+    },
+    {
+      name: "sensor_read",
+      description: "Read current measurements from the grower's configured sensor source(s) — temperature, humidity, soil moisture, light, CO2, rain, wind, power, battery — plus derived VPD/dew point/DLI estimates and plain-language warnings (frost, heat, humidity, dry soil, battery). Omit name to read every configured source. Read-only; never actuates equipment.",
+      parameters: { type: "object", properties: { name: str("Sensor name from sensor_list (omit to read all)"), lightHours: num("Assumed daily light hours for the DLI estimate (default 14)") } },
+      handler: (a) => readSensors({ name: a.name || "", all: !a.name, log: true, lightHours: a.lightHours ?? 14, env: ctx.env || process.env }),
+    },
+    {
+      name: "sensor_history",
+      description: "Trend summary (min/max/avg/first/last/delta per metric) from the local sensor reading log (~/.farm-harness/sensor-log.jsonl) over the last N hours. Readings are logged automatically each time sensor_read runs.",
+      parameters: { type: "object", properties: { name: str("Sensor name (omit for all sensors)"), hours: num("Look-back window in hours (default 24)") } },
+      handler: (a) => sensorHistory({ name: a.name || "", hours: a.hours ?? 24 }, ctx.env || process.env),
     },
     {
       name: "cannaai_status",

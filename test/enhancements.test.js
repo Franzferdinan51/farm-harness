@@ -284,9 +284,9 @@ test("cannaai: unreachable instance reports honestly instead of throwing on stat
 
 // ── tool registry ──
 
-test("tools: 58 tools, every tool categorised, new groups present", () => {
+test("tools: 61 tools, every tool categorised, new groups present", () => {
   const reg = buildToolRegistry();
-  assert.equal(reg.list.length, 58);
+  assert.equal(reg.list.length, 61);
   const uncategorised = reg.list.filter((t) => !t.category || t.category === "other");
   assert.deepEqual(uncategorised.map((t) => t.name), []);
   for (const name of ["vpd", "dli", "ventilation", "grow_cost", "harvest_calc", "diagnose_photo", "cannaai_status", "cannaai_plants", "cannaai_alerts"]) {
@@ -339,7 +339,7 @@ test("format: tools grouped, frost and doctor readable", () => {
   const text = formatTools(reg.list, {});
   assert.match(text, /Grow room & harvest \(5\)/);
   assert.match(text, /Connectors/);
-  assert.match(text, /58 tools in 12 groups/);
+  assert.match(text, /61 tools in 13 groups/);
   const filtered = formatTools(reg.list, { search: "cannaai" });
   assert.match(filtered, /cannaai_status/);
   const frost = formatFrost({ zone: { zone: "6b", minTempF: -5, maxTempF: 0 }, frostDates: { lastSpring: "04-10", firstFall: "10-25" }, seasonDays: 198, climateType: "continental" }, "Dayton");
@@ -559,7 +559,7 @@ test("commands: parse, complete, help and usage through a fake ctx", async () =>
   assert.equal(ctx.model, "m2");
   // /place without place and without args shows current
   await runSlashCommand({ name: "place", args: "" }, ctx);
-  assert.match(said.at(-1).text, /default place/);
+  assert.match(said.at(-1).text, /place: \(not set\)/);
   // /weather without place errors nicely (no network — no place)
   const res = await runSlashCommand({ name: "weather", args: "" }, ctx);
   assert.equal(res.ok, false);
@@ -582,9 +582,13 @@ test("commands: /place set persists to the config file (FARM_CONFIG) and /place 
     const cfg = { place: "", baseUrl: "http://x/v1", units: "fahrenheit", model: "" };
     const ctx = { client: {}, cfg, journalPath: join(dir, "j.json"), say: (k, t) => said.push(t) };
     await runSlashCommand({ name: "place", args: "set Huber Heights, OH" }, ctx);
-    assert.equal(cfg.place, "Huber Heights, OH");
+    // /place set now geocodes (when online) and saves the canonical label + country/coords;
+    // offline it saves the raw name. Either way the place is persisted.
+    assert.match(cfg.place, /Huber Heights/);
     assert.ok(existsSync(process.env.FARM_CONFIG));
-    assert.match(said.at(-1), /saved: Huber Heights, OH/);
+    assert.match(said.at(-1), /saved: Huber Heights/);
+    const saved = JSON.parse((await import("node:fs")).readFileSync(process.env.FARM_CONFIG, "utf8"));
+    assert.match(saved.place, /Huber Heights/);
     await runSlashCommand({ name: "place", args: "clear" }, ctx);
     assert.equal(cfg.place, "");
     assert.match(said.at(-1), /cleared/);
@@ -755,11 +759,11 @@ test("cli: --version, help mentions new commands", () => {
   assert.match(h.stdout, /diagnose_photo/);
 });
 
-test("cli: tools --json lists 58 categorised tools; --search filters", () => {
+test("cli: tools --json lists 61 categorised tools; --search filters", () => {
   const r = runCli(["tools", "--json"]);
   assert.equal(r.status, 0, r.stderr);
   const data = JSON.parse(r.stdout);
-  assert.equal(data.count, 58);
+  assert.equal(data.count, 61);
   assert.ok(data.categories.growroom);
   const s = runCli(["tools", "--search", "cannaai"]);
   assert.equal(s.status, 0);

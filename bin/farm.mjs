@@ -23,8 +23,14 @@ import { formatUsage, formatDuration } from "../src/usage.js";
 import { runTui } from "../src/tui.js";
 import { runRepl } from "../src/repl.js";
 import { VERSION, APP_NAME } from "../src/version.js";
+import { buildSystemPrompt } from "../src/prompts.js";
+import { runSetupWizard, needsSetup, formatPlaceLabel } from "../src/setup.js";
+import { listSensors, readSensors, sensorHistory, sensorPresets } from "../src/tools/sensors.js";
+import { addSensor, removeSensor } from "../src/sensors-store.js";
+import { formatSensors, formatSensorHistory } from "../src/format.js";
+import { dataSourcesSummary } from "../src/region.js";
 
-const KNOWN_COMMANDS = new Set(["exec", "repl", "tools", "doctor", "journal", "config", "help", "version"]);
+const KNOWN_COMMANDS = new Set(["exec", "repl", "tools", "doctor", "journal", "config", "setup", "sensors", "help", "version"]);
 
 const USAGE = `Usage:
   farm-harness                         Launch the full-screen TUI (on a terminal)
@@ -39,6 +45,13 @@ const USAGE = `Usage:
                                        Persistent settings in ~/.farm-harness/config.json
   farm-harness journal list|summary|add|search|show [options]
                                        Local farm journal (JSON file, no server)
+  farm-harness setup [--place "City, Country"] [--units celsius|fahrenheit] [--yes] [--json]
+                                       Location wizard: finds your place, picks the right national
+                                       data sources for your country, sets units, saves config
+  farm-harness sensors <command>
+                                       Connect your own hardware (weather station, Home Assistant,
+                                       Ecowitt, Ambient Weather, Weather Underground, Shelly, Tasmota
+                                       or a DIY HTTP probe) and read it read-only
 
 Global flags (all commands):
   --model <id>          Override the model (default: auto-discover a loaded chat model)
@@ -52,6 +65,15 @@ Global flags (all commands):
   --units fahrenheit|celsius
   --no-color            Disable colour  ·  --quiet: no tool/usage chatter on stderr
 
+Sensors commands:
+  presets                                  List supported sensor source types
+  list [--json]                            Show configured sensor sources
+  add <preset> --name <name> [--url <url>] [--entities a,b] [--station ID] [--fields k=path,k2=path2] [--kind weather|soil|...]
+  remove <name>                            Remove a source
+  read [name] [--json]                     Read now (logs the reading to ~/.farm-harness/sensor-log.jsonl)
+  log [name] [--hours 24] [--json]         Trend summary from the local reading log
+  Tokens/keys come from env only: FARM_HA_TOKEN, FARM_AMBIENT_APP_KEY, FARM_AMBIENT_API_KEY, FARM_WU_API_KEY.
+
 Journal options:
   journal list    [--type t] [--plot p] [--crop c] [--since YYYY-MM-DD] [--search q] [--limit n] [--json]
   journal add     [--title "…"] [--type planting|harvest|note|…] [--plot p] [--crop c] [--details "…"] [--date YYYY-MM-DD] [--json]
@@ -62,7 +84,10 @@ Journal options:
 Environment:
   FARM_BASE_URL, FARM_MODEL, FARM_API_KEY, FARM_TIMEOUT_MS, FARM_MAX_STEPS,
   FARM_TEMPERATURE, FARM_UNITS, FARM_PLACE, FARM_VISION_MODEL,
-  FARM_CANNAAI_URL, FARM_CANNAAI_TOKEN, FARM_JOURNAL, FARM_CONFIG, FARM_HISTORY
+  FARM_CANNAAI_URL, FARM_CANNAAI_TOKEN, FARM_JOURNAL, FARM_CONFIG, FARM_HISTORY,
+  FARM_COUNTRY, FARM_LATITUDE, FARM_LONGITUDE, FARM_TIMEZONE,
+  FARM_SENSORS, FARM_SENSOR_LOG, FARM_HA_TOKEN, FARM_AMBIENT_APP_KEY,
+  FARM_AMBIENT_API_KEY, FARM_WU_API_KEY
 
 Precedence: CLI flags > environment > ~/.farm-harness/config.json > defaults.
 Secrets are never written to the config file — put the API key in FARM_API_KEY.`;
@@ -114,6 +139,7 @@ async function runOnce(prompt, { cfg, flags, theme }) {
     const result = await runAgent({
       client,
       prompt,
+      systemPrompt: buildSystemPrompt(cfg),
       maxSteps: cfg.maxSteps,
       temperature: cfg.temperature,
       onEvent: (ev) => {
@@ -373,10 +399,129 @@ function cmdJournal(flags, positional) {
   }
 }
 
+
+// ── setup / sensors commands ──
+
+async function cmdSetup(flags, env, theme) {
+  const r = await runSetupWizard({
+    env,
+    flags: {
+      place: typeof flags.place === "string" ? flags.place : "",
+      yes: Boolean(flags.yes),
+      units: typeof flags.units === "string" ? flags.units : "",
+      country: typeof flags.country === "string" ? flags.country : "",
+      countryCode: typeof flags.countrycode === "string" ? flags.countrycode : typeof flags.countryCode === "string" ? flags.countryCode : "",
+    },
+  });
+  if (r.ok) {
+    if (flags.json) {
+      out(JSON.stringify(r, null, 2));
+    } else {
+      out(`✓ Setup saved: ${r.place}${r.country ? " · " + r.country : ""}${r.countryCode ? " (" + r.countryCode + ")" : ""} · ${r.latitude},${r.longitude} · units ${r.units}`);
+      if (flags.yes) out(dataSourcesSummary(r.countryCode, r.latitude, r.longitude));
+    }
+    return 0;
+  }
+  if (r.cancelled) return 0;
+  errOut(`✗ ${r.error || "Setup failed"}`);
+  return 1;
+}
+
+function parseFieldMap(spec) {
+  const out = {};
+  for (const pair of String(spec || "").split(",").map((s) => s.trim()).filter(Boolean)) {
+    const i = pair.indexOf("=");
+    if (i <= 0) continue;
+    out[pair.slice(0, i).trim()] = pair.slice(i + 1).trim();
+  }
+  return out;
+}
+
+async function cmdSensors(flags, positional, env, theme) {
+  const sub = positional[1] || "list";
+  const json = Boolean(flags.json);
+  if (sub === "presets") {
+    const list = sensorPresets();
+    if (json) out(JSON.stringify(list, null, 2));
+    else {
+      out("Sensor presets (all read-only, all zero-dependency):");
+      for (const p of list) out(`  ${p.id}${p.env?.length ? "  [env: " + p.env.join(", ") + "]" : ""}${p.needsStation ? "  [needs --station ID]" : ""}\n      ${p.label}`);
+    }
+    return 0;
+  }
+  if (sub === "list") {
+    const r = listSensors(env);
+    if (json) out(JSON.stringify(r, null, 2));
+    else out(formatSensors(r));
+    return 0;
+  }
+  if (sub === "add") {
+    const preset = positional[2] || flags.preset || "";
+    const entityList = typeof flags.entities === "string" ? flags.entities.split(",").map((s) => s.trim()).filter(Boolean) : undefined;
+    const source = {
+      name: flags.name || (preset ? `${preset.replace(/-/g, " ")}${flags.url ? " @ " + String(flags.url).replace(/^https?:\/\//, "").split("/")[0] : ""}` : ""),
+      preset,
+      url: flags.url,
+      kind: flags.kind,
+      stationId: flags.station,
+      entities: entityList,
+      fields: flags.fields ? parseFieldMap(flags.fields) : undefined,
+      headers: flags.headers ? (() => { try { return JSON.parse(flags.headers); } catch { return undefined; } })() : undefined,
+      method: flags.method,
+      body: flags.body,
+    };
+    try {
+      const r = addSensor(source, env);
+      if (json) out(JSON.stringify(r, null, 2));
+      else out(`✓ Added sensor "${r.source.name}" (${r.source.preset}). ${r.count} source${r.count === 1 ? "" : "s"} configured.\n  Test it: farm-harness sensors read "${r.source.name}"`);
+      return 0;
+    } catch (err) {
+      errOut(`✗ ${err.message}`);
+      return 1;
+    }
+  }
+  if (sub === "remove" || sub === "rm") {
+    const name = positional[2] || flags.name || "";
+    if (!name) { errOut("Usage: farm-harness sensors remove <name>"); return 1; }
+    try {
+      const r = removeSensor(name, env);
+      if (json) out(JSON.stringify(r, null, 2));
+      else out(`✓ Removed sensor "${r.removed.name}". ${r.count} left.`);
+      return 0;
+    } catch (err) {
+      errOut(`✗ ${err.message}`);
+      return 1;
+    }
+  }
+  if (sub === "read" || sub === "test") {
+    const name = positional[2] || (typeof flags.name === "string" ? flags.name : "");
+    const r = await readSensors({ name, all: !name, log: true, env });
+    if (json) out(JSON.stringify(r, null, 2));
+    else out(formatSensors(r));
+    return r.ok ? 0 : 1;
+  }
+  if (sub === "log" || sub === "history") {
+    const name = positional[2] || (typeof flags.name === "string" ? flags.name : "");
+    const hours = Number(flags.hours) || 24;
+    const r = sensorHistory({ name, hours }, env);
+    if (json) out(JSON.stringify(r, null, 2));
+    else out(formatSensorHistory(r));
+    return 0;
+  }
+  errOut(`Unknown sensors command "${sub}". Try: presets | list | add | remove | read | log`);
+  return 1;
+}
+
 // ── interactive launch ──
 
 async function launchInteractive({ cfg, flags, theme, forcePlain = false }) {
   const interactive = Boolean(process.stdin.isTTY && process.stdout.isTTY);
+  // First run: no saved place or coords -> run the location wizard before the TUI/REPL.
+  if (interactive && !flags["no-setup"] && needsSetup(cfg)) {
+    const r = await runSetupWizard({ env: process.env, flags: { yes: false } });
+    if (r.ok) cfg = resolveConfig({ env: process.env, flags });
+    else return 0;
+  }
   if (interactive && !forcePlain && !flags.plain) {
     try {
       await runTui({ client: new LLMClient(cfg), cfg });
@@ -436,6 +581,12 @@ async function main() {
     case "journal":
       if (flags.help) { out(JOURNAL_USAGE); return 0; }
       return cmdJournal(flags, positional);
+    case "setup":
+      if (flags.help) { out("Usage: farm-harness setup [--place \"City, Country\"] [--units celsius|fahrenheit] [--yes] [--json]\nInteractive location wizard: resolves your place, shows which national data sources apply, sets units."); return 0; }
+      return await cmdSetup(flags, env, theme);
+    case "sensors":
+      if (flags.help) { out("Usage: farm-harness sensors presets|list|add|remove|read|log [options]  (see farm-harness help)"); return 0; }
+      return await cmdSensors(flags, positional, env, theme);
     case "exec": {
       const prompt = positional.slice(1).join(" ").trim();
       if (!prompt) {

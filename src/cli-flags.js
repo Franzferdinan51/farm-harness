@@ -8,6 +8,8 @@ const BOOLEAN_FLAGS = new Set([
   "version",
   "no-stream",
   "plain",
+  "yes",
+  "no-setup",
 ]);
 
 export function parseFlags(argv) {

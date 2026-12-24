@@ -7,6 +7,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { runAgent } from "./agent.js";
+import { buildSystemPrompt } from "./prompts.js";
 import { parseSlashCommand, runSlashCommand, helpText } from "./commands.js";
 import { createTheme, colorEnabled } from "./theme.js";
 import { createSessionUsage, createUsage, mergeUsage, formatUsage, formatDuration } from "./usage.js";
@@ -176,6 +177,7 @@ export async function runRepl({
         client,
         prompt: promptText,
         history,
+        systemPrompt: buildSystemPrompt(cfg),
         maxSteps: cfg.maxSteps,
         temperature: cfg.temperature,
         onEvent: (ev) => {

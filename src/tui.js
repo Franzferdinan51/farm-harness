@@ -11,6 +11,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { StringDecoder } from "node:string_decoder";
 import { runAgent } from "./agent.js";
+import { buildSystemPrompt } from "./prompts.js";
 import { buildToolRegistry } from "./tools.js";
 import { journalPath, journalSummary } from "./journal-store.js";
 import {
@@ -734,6 +735,7 @@ export async function runTui({
         client,
         prompt,
         history,
+        systemPrompt: buildSystemPrompt(cfg),
         maxSteps: cfg.maxSteps,
         temperature: cfg.temperature,
         signal: abort.signal,

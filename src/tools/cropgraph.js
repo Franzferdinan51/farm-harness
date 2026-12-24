@@ -147,7 +147,15 @@ export async function gddPredict(lat, lon, crop, plantDate) {
     const data = await cg(`/api/gdd?lat=${lat}&lng=${lon}&crop=${encodeURIComponent(slugify(crop))}&plant_date=${plantDate}`);
     return { ok: true, source: "CropGraph (NOAA Climate Normals 1991-2020)", ...data };
   } catch (err) {
-    return fail("gdd_predict", err, "Use gdd_forecast (live 16-day forecast) or gdd_history (archive data) instead.");
+    // NOAA normals via CropGraph are US-only; compute from ERA5 reanalysis anywhere else.
+    try {
+      const { climateGddPredict } = await import("./climate.js");
+      const global = await climateGddPredict(lat, lon, crop, plantDate);
+      global.usSurveyNote = `CropGraph /api/gdd not available here (${err.message}); computed from ERA5 reanalysis normals instead.`;
+      return global;
+    } catch (err2) {
+      return fail("gdd_predict", err, `Global ERA5 fallback also failed (${err2.message}). Use gdd_forecast (live 16-day forecast) or gdd_history (archive data) instead.`);
+    }
   }
 }
 

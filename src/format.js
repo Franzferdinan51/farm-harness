@@ -81,58 +81,128 @@ export function formatWeather(w, place = "") {
 
 export function formatAlerts(r, place = "") {
   if (!r) return "No alert data.";
-  if (r.ok === false) return `Alerts unavailable: ${r.reason || r.error || "NWS error"}`;
-  if (!r.count) return `No active NWS alerts${place ? ` for ${place}` : ""}.`;
-  const lines = [`${r.count} active NWS alert${r.count === 1 ? "" : "s"}${place ? ` — ${place}` : ""}`, ""];
+  if (r.ok === false) return `Alerts unavailable${r.source ? ` (${r.source})` : ""}: ${r.error || r.reason || "feed error"}.${r.note ? ` ${r.note}` : ""}`;
+  const provider = r.source || "alert feed";
+  if (r.coverage === "none") {
+    return `No official alert feed is wired for this location (${provider}).\n  ${r.note || "Check your national meteorological service directly; weather_forecast / /weather shows the outlook."}`;
+  }
+  if (!r.count) return `No active alerts${place ? ` for ${place}` : ""}  ·  ${provider}.${r.note ? `\n  ${r.note}` : ""}`;
+  const lines = [`${r.count} active alert${r.count === 1 ? "" : "s"}${place ? ` — ${place}` : ""}  ·  ${provider}`, ""];
+  if (r.coverage === "national") lines.push("  (national feed — check whether your district/area is the one named)", "");
   for (const a of r.alerts || []) {
-    lines.push(`• [${a.severity || "?"}] ${a.event || "Alert"}`);
-    if (a.headline) lines.push(`  ${a.headline}`);
-    if (a.expires) lines.push(`  expires ${new Date(a.expires).toLocaleString()}`);
+    lines.push(`• [${a.severity || a.type || "?"}] ${a.event || "Alert"}`);
+    if (a.area) lines.push(`  area: ${a.area}`);
+    if (a.headline && a.headline !== a.event) lines.push(`  ${a.headline}`);
+    if (a.expires) {
+      const t = Date.parse(a.expires);
+      lines.push(`  expires ${Number.isFinite(t) ? new Date(t).toISOString().replace("T", " ").slice(0, 16) + " UTC" : a.expires}`);
+    }
     if (a.description) lines.push(...String(a.description).split("\n").slice(0, 3).map((l) => `  ${l.trim()}`));
     lines.push("");
   }
   return lines.join("\n").trimEnd();
 }
-
 export function formatFrost(z, place = "") {
   if (!z) return "No zone data.";
   if (z.ok === false) return `Zone lookup failed: ${z.error || "unknown error"}`;
   if (z.zone) {
     const zone = z.zone;
     const fd = z.frostDates || {};
+    const computed = z.method === "era5-normals" || zone.source === "era5-normals";
     const lines = [
-      `USDA hardiness zone ${zone.zone}${zone.zoneNumber ? ` (zone ${zone.zoneNumber}${zone.subzone || ""})` : ""}${place ? ` — ${place}` : ""}`,
+      `${computed ? "Hardiness zone (USDA scale, computed)" : "USDA hardiness zone"} ${zone.zone}${zone.zoneNumber ? ` (zone ${zone.zoneNumber}${zone.subzone || ""})` : ""}${place ? ` — ${place}` : ""}`,
     ];
     if (zone.minTempF != null || zone.maxTempF != null) {
-      lines.push(`  annual min temp range: ${zone.minTempF}°F to ${zone.maxTempF}°F`);
+      lines.push(`  annual min temp range: ${zone.minTempF}°F to ${zone.maxTempF}°F  (${((zone.minTempF - 32) * 5 / 9).toFixed(1)}°C to ${((zone.maxTempF - 32) * 5 / 9).toFixed(1)}°C)`);
     }
     lines.push(`  last spring frost (avg): ${prettyMmdd(fd.lastSpring) || "?"}`);
     lines.push(`  first fall frost (avg): ${prettyMmdd(fd.firstFall) || "?"}`);
     lines.push(`  growing season: ${z.seasonDays ?? fd.seasonDays ?? "?"} days`);
+    if (z.hemisphere) lines.push(`  hemisphere: ${z.hemisphere} (frost season ${z.hemisphere === "south" ? "runs mid-year: Jul-Sep last frost, May-Jun first frost" : "Jan-Jun last spring frost, Sep-Nov first fall frost"})`);
     if (z.climateType) lines.push(`  climate type: ${z.climateType}`);
+    if (z.lastSpringRange || z.firstFallRange) {
+      const lr = z.lastSpringRange;
+      const fr = z.firstFallRange;
+      const bits = [];
+      if (lr) bits.push(`last spring ${prettyMmdd(lr.earliest)} to ${prettyMmdd(lr.latest)}`);
+      if (fr) bits.push(`first fall ${prettyMmdd(fr.earliest)} to ${prettyMmdd(fr.latest)}`);
+      lines.push(`  year-to-year spread (${z.years || "n"} yrs): ${bits.join("; ")}`);
+    }
     lines.push(`  source: ${z.source || "CropGraph"}`);
+    if (z.note) lines.push(`  note: ${z.note}`);
     if (z.warning) lines.push(`  warning: ${z.warning}`);
+    if (z.usSurveyNote) lines.push(`  ${z.usSurveyNote}`);
     return lines.join("\n");
   }
   return z.warning || z.error || "Zone lookup failed.";
 }
-
 export function formatSoil(s, place = "") {
   if (!s) return "No soil data.";
   if (s.ok === false) return s.error || "Soil lookup failed.";
   const lines = [`Soil${place ? ` — ${place}` : ""}  ·  ${s.source || ""}`];
+  if (s.usSurveyNote) lines.push(`  ${s.usSurveyNote}`);
   if (s.soilType) lines.push(`  ${s.soilType}`);
   if (s.component?.name) lines.push(`  Map unit component: ${s.component.name}${s.component.percent ? ` (${s.component.percent}% of map unit)` : ""}`);
   const bits = [];
-  if (s.texture) bits.push(`texture ${s.texture}`);
+  if (s.texture && typeof s.texture === "string") bits.push(`texture ${s.texture}`);
+  if (s.texture && typeof s.texture === "object") bits.push(`texture ${JSON.stringify(s.texture)}`);
   if (s.drainageClass) bits.push(`drainage ${s.drainageClass}`);
   if (s.depth) bits.push(`depth ${s.depth}`);
   if (s.organicMatter) bits.push(`organic matter ${s.organicMatter}`);
-  if (s.ph) bits.push(`pH ${s.ph.min}–${s.ph.max}`);
+  if (s.ph && typeof s.ph === "object" && s.ph.min != null) bits.push(`pH ${s.ph.min}–${s.ph.max}`);
+  if (typeof s.ph === "number") bits.push(`pH ${s.ph} (0-5 cm)`);
+  if (s.sandPct != null) bits.push(`sand ${s.sandPct}% · silt ${s.siltPct}% · clay ${s.clayPct}%`);
+  if (s.organicCarbonPct != null) bits.push(`organic carbon ~${s.organicCarbonPct}%`);
   for (const b of bits) lines.push(`  ${b}`);
+  if (s.interpretation) lines.push(`  ${s.interpretation}`);
   if (s.recommendations?.length) {
     lines.push("");
     for (const r of s.recommendations.slice(0, 6)) lines.push(`  • ${r}`);
+  }
+  if (s.note) lines.push(`  note: ${s.note}`);
+  return lines.join("\n");
+}
+
+/** Plain text rendering of sensor_list / sensor_read / sensor_history results. */
+export function formatSensors(result) {
+  if (!result) return "No sensor data.";
+  if (result.sources && !result.metrics && Array.isArray(result.sources)) {
+    // sensor_list output or read-all output
+    if (result.sources.length && result.sources[0].readings) return formatSensors(result.sources);
+    if (!result.sources.length) return `No sensor sources configured.${result.hint ? `\n  ${result.hint}` : ""}`;
+    const lines = [`Configured sensor sources (${result.count ?? result.sources.length}):`, ""];
+    for (const s of result.sources) {
+      lines.push(`• ${s.name}  ·  ${s.label || s.preset}`);
+      if (s.url) lines.push(`  url: ${s.url}`);
+      if (s.stationId) lines.push(`  station: ${s.stationId}`);
+      if (s.entities?.length) lines.push(`  entities: ${s.entities.join(", ")}`);
+      if (s.requiredEnv?.length) lines.push(`  env: ${s.requiredEnv.join(", ")} — ${s.envSatisfied ? "set ✓" : "NOT set ✗"}`);
+    }
+    return lines.join("\n");
+  }
+  if (result.ok === false) return `Sensor read failed${result.name ? ` (${result.name})` : ""}: ${result.error}${result.hint ? `\n  ${result.hint}` : ""}`;
+  const fmt = (r) => {
+    const lines = [`${r.name}  ·  ${r.source || r.preset}  ·  ${String(r.readAt || "").replace("T", " ").slice(0, 16)}`];
+    const m = Object.entries(r.metrics || {});
+    if (m.length) lines.push("  " + m.map(([k, v]) => `${k}=${v}`).join("  "));
+    const d = Object.entries(r.derived || {});
+    if (d.length) lines.push("  derived: " + d.map(([k, v]) => `${k}=${typeof v === "number" ? v : String(v)}`).join("  "));
+    const e = Object.entries(r.extras || {});
+    if (e.length) lines.push("  extra: " + e.map(([k, v]) => `${k}=${v}`).join("  "));
+    for (const w of r.warnings || []) lines.push(`  ⚠ ${w}`);
+    return lines.join("\n");
+  };
+  if (Array.isArray(result.sources)) return result.sources.map(fmt).join("\n\n");
+  return fmt(result);
+}
+
+/** Plain text rendering of sensor_history results. */
+export function formatSensorHistory(h) {
+  if (!h) return "No sensor history.";
+  if (!h.readings) return `${h.name} — no readings logged in the last ${h.hours} h. Run /read (or sensor_read) to start logging.`;
+  const lines = [`Sensor history — ${h.name}, last ${h.hours} h (${h.readings} readings)`, ""];
+  for (const [metric, s] of Object.entries(h.metrics || {})) {
+    lines.push(`• ${metric}: last ${s.last}  (min ${s.min}, max ${s.max}, avg ${s.avg}, delta ${s.delta >= 0 ? "+" : ""}${s.delta})`);
   }
   return lines.join("\n");
 }
