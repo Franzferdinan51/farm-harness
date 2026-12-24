@@ -34,25 +34,7 @@ Environment:
   FARM_MAX_STEPS  Tool-step budget per question (default 8)
 `;
 
-function parseFlags(argv) {
-  const flags = {};
-  const positional = [];
-  for (let i = 0; i < argv.length; i++) {
-    if (argv[i].startsWith("--")) {
-      const key = argv[i].slice(2);
-      const next = argv[i + 1];
-      if (next !== undefined && !next.startsWith("--")) {
-        flags[key] = next;
-        i++;
-      } else {
-        flags[key] = true;
-      }
-    } else {
-      positional.push(argv[i]);
-    }
-  }
-  return { flags, positional };
-}
+import { parseFlags } from "../src/cli-flags.js";
 
 function makeClient() {
   const cfg = defaultConfig();

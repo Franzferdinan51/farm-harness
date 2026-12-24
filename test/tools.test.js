@@ -10,6 +10,7 @@ import { henFeed, animalRedFlags } from "../src/tools/homestead.js";
 import { stripHtml } from "../src/tools/web.js";
 import { windowsFromLastFrost, findBundled } from "../src/tools/crops.js";
 import { addEntry, listEntries, journalSummary } from "../src/journal-store.js";
+import { parseFlags } from "../src/cli-flags.js";
 
 test("bedPlanner: crop spacing lookup", () => {
   const r = bedPlanner({ lengthFt: 4, widthFt: 2, crop: "tomato" });
@@ -82,6 +83,15 @@ test("windowsFromLastFrost: tomato indoor start 6-8 weeks before Apr 15", () => 
   assert.equal(w.startIndoors.from, "2026-02-18"); // Apr 15 minus 8 weeks
   assert.equal(w.startIndoors.to, "2026-03-04"); // Apr 15 minus 6 weeks
   assert.equal(w.lastSpringFrost, "2026-04-15");
+});
+
+test("parseFlags: --json must not swallow the prompt", () => {
+  const { flags, positional } = parseFlags(["--json", "How many kale plants fit?"]);
+  assert.equal(flags.json, true);
+  assert.deepEqual(positional, ["How many kale plants fit?"]);
+  const j = parseFlags(["--title", "Sowed carrots", "--type", "planting"]);
+  assert.equal(j.flags.title, "Sowed carrots");
+  assert.equal(j.flags.type, "planting");
 });
 
 test("journal: add, list, summary round-trip on a temp file", () => {
