@@ -42,6 +42,23 @@ FARM_MODEL=my-model \
 node bin/farm.mjs exec --json "My tomato leaves are yellowing on the bottom — what's wrong?"
 ```
 
+## The TUI
+
+Running `farm` with no arguments on a terminal launches a full-screen
+TUI (zero dependencies — raw ANSI rendering on the alternate screen):
+
+- **Streaming answers** — tokens render as they arrive, with a live
+  tool-call feed (`↳ moon_phase ✓`) and a spinner while the model thinks.
+- **Scrollable transcript** — PageUp/PageDown to scroll back; the view
+  follows new output automatically.
+- **Input history** — ↑/↓ to recall previous questions.
+- **Slash commands** that skip the model entirely:
+  `/weather <place>`, `/frost <place>`, `/soil <place>`, `/moon [date]`,
+  `/journal`, `/tools`, `/doctor`, `/model`, `/clear`, `/help`, `/exit`.
+
+Piped/non-interactive use (`farm exec`, `farm "<prompt>"`, `farm doctor`,
+`farm journal …`) is unchanged.
+
 ## Commands
 
 | Command | What it does |
@@ -56,7 +73,7 @@ node bin/farm.mjs exec --json "My tomato leaves are yellowing on the bottom — 
 Environment: `FARM_BASE_URL`, `FARM_MODEL`, `FARM_API_KEY`,
 `FARM_JOURNAL` (default `~/.farm-harness/journal.json`), `FARM_MAX_STEPS` (default 8).
 
-## The farm toolset (46 tools)
+## The farm toolset (49 tools)
 
 **Weather & place** — `geocode`, `weather_forecast` (Open-Meteo, incl. ET₀
 and frost-risk days), `weather_alerts` (NWS, US), `frost_dates` (zone +

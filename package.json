@@ -16,7 +16,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test test/agent.test.js test/tools.test.js test/live.test.js",
+    "test": "node --test test/agent.test.js test/tools.test.js test/stream.test.js test/live.test.js",
     "test:live": "LIVE=1 node --test test/live.test.js",
     "doctor": "node bin/farm.mjs doctor",
     "start": "node bin/farm.mjs"

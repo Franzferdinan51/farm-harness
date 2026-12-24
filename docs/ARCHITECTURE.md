@@ -19,7 +19,7 @@ User prompt
 └─────────────────────────┘
    │                    │
    ▼                    ▼
-client.js           tools.js registry (46 tools)
+client.js           tools.js registry (49 tools)
 OpenAI-compatible   ├─ weather.js    Open-Meteo + NWS alerts + CropGraph
 (default LM Studio) ├─ crops.js      CropGraph, bundled 48-crop fallback
                     ├─ cropgraph.js  rotation, succession, pests, beneficials,
@@ -67,6 +67,15 @@ OpenAI-compatible   ├─ weather.js    Open-Meteo + NWS alerts + CropGraph
 6. **Local journal, not a database.** A single JSON file with atomic
    writes (write-temp-then-rename). Entries: planting / observation /
    task / harvest / note, keyed by plot and crop.
+7. **Streaming TUI, still zero dependencies.** `src/tui.js` renders a
+   full-screen alternate-buffer UI with raw ANSI codes — streaming
+   tokens, a live tool-call feed, a scrollable transcript, input
+   history, and slash commands (`/weather`, `/frost`, `/soil`, `/moon`,
+   `/journal`, `/tools`, `/doctor`) that call tools directly without
+   the model. The client streams SSE (`chatStream`); the agent loop uses
+   it when available and falls back to non-streaming `chat()`. Bare
+   `farm` on a TTY launches the TUI; piped/non-TTY use keeps the
+   readline REPL and the headless subcommands.
 
 ## What is deliberately NOT here
 

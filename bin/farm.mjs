@@ -17,9 +17,10 @@ import { geocode, weatherForecast, frostDates } from "../src/tools/weather.js";
 const HELP = `farm — AI harness for gardeners, homesteaders & farmers
 
 Usage:
+  farm                       Launch the interactive TUI (terminal)
   farm "<prompt>"            Ask once and print the answer
   farm exec [--json] "<prompt>"
-  farm repl                  Interactive session
+  farm repl                  Interactive session (TUI on a terminal)
   farm tools                 List the farm tools
   farm doctor                Check model endpoint + live data sources
   farm journal list [--type observation] [--plot "Bed 3"] [--limit 20]
@@ -35,6 +36,7 @@ Environment:
 `;
 
 import { parseFlags } from "../src/cli-flags.js";
+import { runTui } from "../src/tui.js";
 
 function makeClient() {
   const cfg = defaultConfig();
@@ -142,7 +144,18 @@ async function main() {
   const argv = process.argv.slice(2);
   const [cmd, ...rest] = argv;
 
-  if (!cmd || cmd === "-h" || cmd === "--help" || cmd === "help") {
+  if (!cmd) {
+    // Bare `farm`: launch the TUI when attached to a terminal; print help
+    // when piped/non-interactive.
+    if (process.stdin.isTTY) {
+      const { client, cfg } = makeClient();
+      await runTui({ client, cfg });
+    } else {
+      console.log(HELP);
+    }
+    return;
+  }
+  if (cmd === "-h" || cmd === "--help" || cmd === "help") {
     console.log(HELP);
     return;
   }
@@ -155,7 +168,12 @@ async function main() {
     return;
   }
   if (cmd === "repl") {
-    await repl();
+    if (process.stdin.isTTY) {
+      const { client, cfg } = makeClient();
+      await runTui({ client, cfg });
+    } else {
+      await repl();
+    }
     return;
   }
   if (cmd === "exec") {

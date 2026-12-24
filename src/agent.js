@@ -30,7 +30,14 @@ export async function runAgent({
   while (steps < maxSteps) {
     steps++;
     onEvent?.({ type: "step", step: steps });
-    const message = await client.chat(messages, { tools: definitions, temperature });
+    const message =
+      typeof client.chatStream === "function"
+        ? await client.chatStream(messages, {
+            tools: definitions,
+            temperature,
+            onToken: (text) => onEvent?.({ type: "token", text }),
+          })
+        : await client.chat(messages, { tools: definitions, temperature });
     if (message.tool_calls?.length) {
       messages.push({
         role: "assistant",
@@ -57,6 +64,7 @@ export async function runAgent({
           };
         }
         toolCallLog.push({ name, args, result });
+        onEvent?.({ type: "tool_result", name, args, result });
         messages.push({
           role: "tool",
           tool_call_id: call.id,
