@@ -1,5 +1,9 @@
 # Farm Harness
 
+> **The original idea belongs to, and was inspired by,**
+> [@RightSideOfAI](https://x.com/RightSideOfAI) and
+> [@AlexFromAtomic](https://x.com/AlexFromAtomic) — **all credit belongs to them.**
+
 A **barebones AI harness built specifically for gardeners, homesteaders, and farmers**.
 
 No code editing. No shell access. No browser agent. No 40-tool bloat.
