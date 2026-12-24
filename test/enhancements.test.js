@@ -6,6 +6,7 @@ import { writeFileSync, mkdtempSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 import { vpdCalc, dliCalc, ventilationCalc, growCostCalc, harvestCalc } from "../src/tools/growroom.js";
 import { resolveImage, parseVisionJson, normalizeVisionResult, diagnosePhoto, buildVisionPrompt } from "../src/tools/vision.js";
@@ -732,7 +733,8 @@ test("tui: slash command runs without the model and error entries are shown", as
 
 // ── CLI subprocess smoke tests ──
 
-const BIN = new URL("../bin/farm.mjs", import.meta.url).pathname;
+// fileURLToPath keeps this correct on Windows (URL.pathname gives "/C:/...").
+const BIN = fileURLToPath(new URL("../bin/farm.mjs", import.meta.url));
 
 function runCli(args, env = {}) {
   return spawnSync(process.execPath, [BIN, ...args], {
