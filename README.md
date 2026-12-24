@@ -52,23 +52,39 @@ node bin/farm.mjs exec --json "My tomato leaves are yellowing on the bottom — 
 Environment: `FARM_BASE_URL`, `FARM_MODEL`, `FARM_API_KEY`,
 `FARM_JOURNAL` (default `~/.farm-harness/journal.json`), `FARM_MAX_STEPS` (default 8).
 
-## The farm toolset (21 tools)
+## The farm toolset (46 tools)
 
 **Weather & place** — `geocode`, `weather_forecast` (Open-Meteo, incl. ET₀
 and frost-risk days), `weather_alerts` (NWS, US), `frost_dates` (zone +
-frost dates)
+frost dates), `nws_forecast` / `nws_observation` (official NWS
+api.weather.gov, US), `historical_weather` (Open-Meteo ERA5 archive, up
+to 366 days), `sun_info` (sunrise/sunset/daylight)
 
 **Crops** — `crop_info`, `crop_search`, `companions`, `planting_plan`
 (live from [CropGraph](https://cropgraph.com), 5,006 crops, no key;
-falls back to a bundled 48-crop offline catalog)
+falls back to a bundled 48-crop offline catalog), plus deep CropGraph
+connectors: `crop_rotation`, `rotation_check`, `succession`,
+`succession_plan`, `pests_for_crop`, `pest_info`, `pest_intelligence`,
+`beneficials`, `beneficial_info`, `garden_plan`, `gdd_predict`
+(30-year NOAA climate normals), `crop_list`, `pair_check`
+
+**Plant ID & pests** — `taxon_lookup` and `observation_search`
+(iNaturalist, keyless) for scientific identity and community sightings
 
 **Diagnosis & care** — `diagnose_plant` (25-entry symptom KB, organic-first),
 `bed_planner`, `fertilizer_blend`, `gdd_forecast`, `irrigation_advice`
-(ET₀ × Kc), `convert`
+(ET₀ × Kc), `convert`, `compost_ratio`, `lime_calc`, `mulch_calc`
+(offline amendment calculators)
+
+**Soil & air** — `soil_profile` (USDA NRCS SSURGO via CropGraph),
+`soil_moisture` (modelled, by depth layer), `air_quality` (US AQI, PM2.5,
+PM10, ozone)
 
 **Homestead** — `hen_feed` (lay-rate curve), `animal_red_flags` (vet-first triage)
 
-**Records & web** — `journal_add`, `journal_list`, `journal_summary`,
+**Almanac & records** — `moon_phase` (computed astronomically, offline),
+`almanac_lookup` (Farmers' Almanac articles via web search — the Almanac
+has no API), `journal_add`, `journal_list`, `journal_summary`,
 `web_fetch`, `web_search`
 
 ## Honesty rules (built into the system prompt)
@@ -85,8 +101,8 @@ falls back to a bundled 48-crop offline catalog)
 ## Tests
 
 ```bash
-npm test          # 15 unit tests: mock-LLM agent loop + tool math
-npm run test:live # 5 live tests against the real public APIs
+npm test          # 21 unit tests: mock-LLM agent loop + tool math
+npm run test:live # 12 live tests against the real public APIs
 node bin/farm.mjs doctor
 ```
 
@@ -96,8 +112,10 @@ node bin/farm.mjs doctor
 bin/farm.mjs          CLI (exec / repl / tools / doctor / journal)
 src/agent.js          Agent loop: model <-> tool calls, step budget
 src/client.js         OpenAI-compatible client + LM Studio model discovery
-src/tools.js          Registry of the 21 farm tools
-src/tools/*.js        weather, crops, diagnose, calc, homestead, web
+src/tools.js          Registry of the 46 farm tools
+src/tools/*.js        weather, crops, cropgraph, nws, soil, plant,
+                      almanac, archive, amendments, diagnose, calc,
+                      homestead, web
 src/journal-store.js  Local JSON farm journal (atomic writes)
 src/knowledge/        Bundled offline crops + diagnosis KB
 src/prompts.js        Farm-only system prompt

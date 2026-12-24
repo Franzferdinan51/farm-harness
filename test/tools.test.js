@@ -11,6 +11,9 @@ import { stripHtml } from "../src/tools/web.js";
 import { windowsFromLastFrost, findBundled } from "../src/tools/crops.js";
 import { addEntry, listEntries, journalSummary } from "../src/journal-store.js";
 import { parseFlags } from "../src/cli-flags.js";
+import { moonPhase } from "../src/tools/almanac.js";
+import { compostRatio, limeCalc, mulchCalc } from "../src/tools/amendments.js";
+import { accumulateGddDaily } from "../src/tools/archive.js";
 
 test("bedPlanner: crop spacing lookup", () => {
   const r = bedPlanner({ lengthFt: 4, widthFt: 2, crop: "tomato" });
@@ -54,6 +57,48 @@ test("diagnosePlant: old-leaf uniform yellowing -> nitrogen first", () => {
   const r = diagnosePlant({ crop: "tomato", symptoms: ["yellow leaves", "pale", "old leaves"], leafAge: "old" });
   assert.ok(r.matches.length >= 1);
   assert.equal(r.matches[0].title, "Nitrogen deficiency");
+});
+
+test("moonPhase: reference new moon is New Moon, ~15 days later is Full Moon", () => {
+  assert.equal(moonPhase("2000-01-06").phase, "New Moon");
+  const full = moonPhase("2000-01-21"); // ~15 days after the reference new moon
+  assert.equal(full.phase, "Full Moon");
+  assert.ok(full.illuminationPct > 90);
+  assert.match(full.note, /tradition/i);
+  assert.throws(() => moonPhase("not-a-date"), /YYYY-MM-DD/);
+});
+
+test("compostRatio: greens need browns, browns exceed greens for higher target", () => {
+  const low = compostRatio({ greenMaterial: "fresh grass clippings", brownMaterial: "dry leaves", targetCN: 25 });
+  const high = compostRatio({ greenMaterial: "fresh grass clippings", brownMaterial: "dry leaves", targetCN: 35 });
+  assert.ok(low.brownVolumeCuFt > 0);
+  assert.ok(high.brownVolumeCuFt > low.brownVolumeCuFt);
+  assert.throws(() => compostRatio({ greenMaterial: "nope", brownMaterial: "dry leaves" }), /Unknown material/);
+});
+
+test("limeCalc: clay needs more lime per pH unit than sand", () => {
+  const sand = limeCalc({ currentPh: 5.5, targetPh: 6.5, soil: "sand", areaSqFt: 1000 });
+  const clay = limeCalc({ currentPh: 5.5, targetPh: 6.5, soil: "clay", areaSqFt: 1000 });
+  assert.equal(sand.lbPer1000SqFt, 100);
+  assert.equal(clay.lbPer1000SqFt, 200);
+  assert.equal(limeCalc({ currentPh: 6.5, targetPh: 6.0 }).note.match(/no lime needed/i)?.[0], "no lime needed");
+});
+
+test("mulchCalc: 108 sq ft at 3 inches is one cubic yard", () => {
+  const r = mulchCalc({ areaSqFt: 108, depthIn: 3 });
+  assert.equal(r.cubicYards, 1);
+  assert.ok(r.bags2CuFt >= 14);
+});
+
+test("accumulateGddDaily: mean temp above base accumulates", () => {
+  const { totalGdd, daily } = accumulateGddDaily(
+    [{ date: "2026-06-01", maxTempF: 77, minTempF: 68 }, { date: "2026-06-02", maxTempF: 59, minTempF: 41 }],
+    50,
+  );
+  // day1 mean 72.5F -> 12.5C... in C: mean (25+20)/2=22.5C, base 10C -> 12.5
+  assert.equal(daily[0].gdd, 12.5);
+  assert.equal(daily[1].gdd, 0);
+  assert.equal(totalGdd, 12.5);
 });
 
 test("diagnosePlant: requires symptoms", () => {

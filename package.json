@@ -1,6 +1,6 @@
 {
   "name": "farm-harness",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Barebones AI harness for gardeners, homesteaders and farmers. Local-first, OpenAI-compatible, farm-only tools — no code editing, no shell, no browser.",
   "type": "module",
   "bin": {

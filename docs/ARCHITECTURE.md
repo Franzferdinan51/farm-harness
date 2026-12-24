@@ -19,9 +19,17 @@ User prompt
 └─────────────────────────┘
    │                    │
    ▼                    ▼
-client.js           tools.js registry (21 tools)
-OpenAI-compatible   ├─ weather.js    Open-Meteo + NWS + CropGraph
+client.js           tools.js registry (46 tools)
+OpenAI-compatible   ├─ weather.js    Open-Meteo + NWS alerts + CropGraph
 (default LM Studio) ├─ crops.js      CropGraph, bundled 48-crop fallback
+                    ├─ cropgraph.js  rotation, succession, pests, beneficials,
+                    │                garden plan, climate-normal GDD
+                    ├─ nws.js        api.weather.gov forecasts + station obs
+                    ├─ soil.js       SSURGO profile, modelled moisture, air quality
+                    ├─ plant.js      iNaturalist taxon + observation search
+                    ├─ almanac.js    moon phase (offline) + Farmers' Almanac web lookup
+                    ├─ archive.js    ERA5 historical weather, GDD history, sun
+                    ├─ amendments.js compost ratio, lime, mulch (offline)
                     ├─ diagnose.js   25-entry symptom KB (offline)
                     ├─ calc.js       bed / fertilizer / GDD / ETc / convert
                     ├─ homestead.js  hens + animal red-flag triage
@@ -39,11 +47,16 @@ OpenAI-compatible   ├─ weather.js    Open-Meteo + NWS + CropGraph
    prefers a *loaded* llm/vlm from LM Studio's `/api/v0/models`, skipping
    embedding models; falls back to `/v1/models`. Ollama, vLLM, OpenRouter,
    etc. work via the same env vars.
-3. **Keyless public data sources.** Open-Meteo (forecast, ET₀, geocoding),
-   NWS `api.weather.gov` (US alerts), CropGraph (zone, frost dates, crop
-   records, companions, planting plans — 5,006 crops). No API keys, no
-   signup. Bing HTML search with Wikipedia API fallback (DuckDuckGo
-   bot-blocks Node fetch with a 202 challenge; verified empirically).
+3. **Keyless public data sources.** Open-Meteo (forecast, ET₀, geocoding,
+   soil moisture, air quality, ERA5 archive), NWS `api.weather.gov`
+   (alerts, official forecasts, station observations), CropGraph (zone,
+   frost dates, crop records, companions, planting plans, rotation,
+   succession, pests, beneficials, garden plans, climate-normal GDD —
+   5,006 crops), iNaturalist (taxon + observation search), and
+   farmersalmanac.com via web search (no API exists — best-effort, and
+   the harness says so). No API keys, no signup. Bing HTML search with
+   Wikipedia API fallback (DuckDuckGo bot-blocks Node fetch with a 202
+   challenge; verified empirically).
 4. **Honest offline fallbacks.** If CropGraph is unreachable, crop tools
    use the bundled catalog and say so. Zone lookup degrades to a
    latitude-only estimate marked *low confidence*. Diagnosis and
@@ -68,14 +81,22 @@ OpenAI-compatible   ├─ weather.js    Open-Meteo + NWS + CropGraph
 
 ## Verification
 
-- `npm test` — 15 unit tests, including a scripted mock-LLM server that
+- `npm test` — 21 unit tests, including a scripted mock-LLM server that
   proves the agent loop (tool definitions sent, tool call executed,
-  result fed back, final answer returned) and math tests for bed
-  planning, fertilizer blending, GDD accumulation, and unit conversion.
-- `npm run test:live` — 5 tests against the real public APIs.
+  result fed back, final answer returned), math tests for bed
+  planning, fertilizer blending, GDD accumulation, unit conversion,
+  moon phase, compost ratios, lime, mulch, and archive GDD accumulation.
+- `npm run test:live` — 12 tests against the real public APIs, covering
+  NWS forecasts/observations, SSURGO soil profiles, modelled soil
+  moisture, air quality, CropGraph rotation/pests/beneficials/garden
+  plan/climate-normal GDD, iNaturalist taxon lookup, ERA5 history, and
+  Almanac lookup. All 12 pass.
 - `node bin/farm.mjs doctor` — end-to-end health check of the model
   endpoint and all live sources.
 - Live LM Studio runs (2026-12-23): a weather/frost/planting question
   used 13 tool calls and returned a correct zone 6b frost-risk table;
   a tomato diagnosis question called `diagnose_plant` and returned
-  two-cause, organic-first advice.
+  two-cause, organic-first advice. The expansion tranche was verified
+  with a live run: `geocode → moon_phase → nws_forecast` answered a
+  moon-phase + NWS forecast question with sources and the
+  lunar-planting caveat intact.

@@ -14,6 +14,17 @@ import {
 } from "./tools/calc.js";
 import { henFeed, animalRedFlags } from "./tools/homestead.js";
 import { webFetch, webSearch } from "./tools/web.js";
+import { nwsForecast, nwsObservation } from "./tools/nws.js";
+import { soilProfile, soilMoisture, airQuality } from "./tools/soil.js";
+import {
+  cropRotation, rotationCheck, succession, successionPlan, pestsForCrop,
+  pestInfo, pestIntelligence, beneficials, beneficialInfo, gardenPlan,
+  gddPredict, cropList, pairCheck,
+} from "./tools/cropgraph.js";
+import { taxonLookup, observationSearch } from "./tools/plant.js";
+import { moonPhase, almanacLookup } from "./tools/almanac.js";
+import { historicalWeather, gddHistory, sunInfo } from "./tools/archive.js";
+import { compostRatio, limeCalc, mulchCalc } from "./tools/amendments.js";
 import { journalPath, addEntry, listEntries, journalSummary } from "./journal-store.js";
 
 const num = (description) => ({ type: "number", description });
@@ -215,6 +226,179 @@ export function buildToolRegistry(ctx = {}) {
       description: "Summary of the local farm journal: total entries, breakdown by type and plot, and the most recent entries.",
       parameters: { type: "object", properties: {} },
       handler: () => journalSummary(jpath),
+    },
+    {
+      name: "nws_forecast",
+      description: "Official NWS (api.weather.gov) forecast for a US coordinate — daily or hourly periods with temperatures, wind and detailed forecasts. Prefer this over weather_forecast for US locations when the user asks for the 'official' forecast or hourly detail.",
+      parameters: { type: "object", properties: { latitude: num("Latitude"), longitude: num("Longitude"), hourly: { type: "boolean", description: "Hourly periods instead of daily (default false)" }, periods: num("Number of periods, default 12") }, required: ["latitude", "longitude"] },
+      handler: (a) => nwsForecast(a.latitude, a.longitude, { hourly: !!a.hourly, periods: a.periods ?? 12 }),
+    },
+    {
+      name: "nws_observation",
+      description: "Latest station observation from the nearest NWS station (real measured temperature, wind, humidity, dewpoint) — what is happening right now, not a forecast.",
+      parameters: { type: "object", properties: { latitude: num("Latitude"), longitude: num("Longitude") }, required: ["latitude", "longitude"] },
+      handler: (a) => nwsObservation(a.latitude, a.longitude),
+    },
+    {
+      name: "soil_profile",
+      description: "Soil survey profile for a coordinate (USDA NRCS SSURGO via CropGraph): soil series, drainage, texture, pH range, and crop recommendations.",
+      parameters: { type: "object", properties: { latitude: num("Latitude"), longitude: num("Longitude") }, required: ["latitude", "longitude"] },
+      handler: (a) => soilProfile(a.latitude, a.longitude),
+    },
+    {
+      name: "soil_moisture",
+      description: "Modelled soil moisture by depth layer (0-1cm, 3-9cm, 9-27cm, 27-81cm) for a coordinate (Open-Meteo). Modelled, not measured — confirm with a finger test.",
+      parameters: { type: "object", properties: { latitude: num("Latitude"), longitude: num("Longitude"), days: num("Forecast days, 1-16 (default 3)") }, required: ["latitude", "longitude"] },
+      handler: (a) => soilMoisture(a.latitude, a.longitude, { days: a.days ?? 3 }),
+    },
+    {
+      name: "air_quality",
+      description: "Current US AQI, PM2.5, PM10 and ozone for a coordinate (Open-Meteo air-quality API). Useful for outdoor work, spraying, and harvest decisions on leafy greens.",
+      parameters: { type: "object", properties: { latitude: num("Latitude"), longitude: num("Longitude") }, required: ["latitude", "longitude"] },
+      handler: (a) => airQuality(a.latitude, a.longitude),
+    },
+    {
+      name: "crop_rotation",
+      description: "Rotation guidance for a crop: which families to follow/precede it and how long to wait before replanting the same family.",
+      parameters: { type: "object", properties: { crop: str("Crop name") }, required: ["crop"] },
+      handler: (a) => cropRotation(a.crop),
+    },
+    {
+      name: "rotation_check",
+      description: "Check a planned crop rotation sequence (list of crop names) for conflicts — same family back-to-back, bad neighbours, too-short breaks.",
+      parameters: { type: "object", properties: { sequence: { type: "array", items: { type: "string" }, description: "Crop names in order, e.g. ['tomato', 'kale', 'bean-bush']" } }, required: ["sequence"] },
+      handler: (a) => rotationCheck(a.sequence),
+    },
+    {
+      name: "succession",
+      description: "Succession planting windows for a crop: how often to re-sow through the season.",
+      parameters: { type: "object", properties: { crop: str("Crop name") }, required: ["crop"] },
+      handler: (a) => succession(a.crop),
+    },
+    {
+      name: "succession_plan",
+      description: "Place-specific succession plan: sowing dates for a crop at a coordinate, based on local climate.",
+      parameters: { type: "object", properties: { crop: str("Crop name"), latitude: num("Latitude"), longitude: num("Longitude") }, required: ["crop", "latitude", "longitude"] },
+      handler: (a) => successionPlan(a.crop, a.latitude, a.longitude),
+    },
+    {
+      name: "pests_for_crop",
+      description: "Known pests of a crop with symptoms and organic-first management notes (CropGraph, bundled fallback when offline).",
+      parameters: { type: "object", properties: { crop: str("Crop name") }, required: ["crop"] },
+      handler: (a) => pestsForCrop(a.crop),
+    },
+    {
+      name: "pest_info",
+      description: "Full pest record by name: identification, life cycle, host plants, symptoms, and organic management.",
+      parameters: { type: "object", properties: { pest: str("Pest name, e.g. 'tomato-hornworm', 'aphid'") }, required: ["pest"] },
+      handler: (a) => pestInfo(a.pest),
+    },
+    {
+      name: "pest_intelligence",
+      description: "Pest intelligence for a pest (and optionally a host plant): risk, spread, and management context.",
+      parameters: { type: "object", properties: { pest: str("Pest name"), plant: str("Host plant, optional") }, required: ["pest"] },
+      handler: (a) => pestIntelligence(a.pest, a.plant || ""),
+    },
+    {
+      name: "beneficials",
+      description: "List beneficial insects/predators (lady beetles, lacewings, parasitic wasps...) and what they prey on. Filter by category when known.",
+      parameters: { type: "object", properties: { category: str("Category filter, e.g. 'predator', 'parasitoid' (optional)"), limit: num("Max entries (default 10)") } },
+      handler: (a) => beneficials({ category: a.category || "", limit: a.limit ?? 10 }),
+    },
+    {
+      name: "beneficial_info",
+      description: "Full record for one beneficial insect: identification, prey, and how to encourage it.",
+      parameters: { type: "object", properties: { name: str("Beneficial name, e.g. 'lady beetle', 'lacewing'") }, required: ["name"] },
+      handler: (a) => beneficialInfo(a.name),
+    },
+    {
+      name: "garden_plan",
+      description: "Build a garden plan for a coordinate and a list of crops: planting schedule, succession and layout guidance from local climate.",
+      parameters: { type: "object", properties: { latitude: num("Latitude"), longitude: num("Longitude"), crops: { type: "array", items: { type: "string" }, description: "Crop names, e.g. ['tomato', 'kale', 'carrot']" } }, required: ["latitude", "longitude", "crops"] },
+      handler: (a) => gardenPlan(a.latitude, a.longitude, a.crops),
+    },
+    {
+      name: "gdd_predict",
+      description: "Predict harvest date from a plant date using 30-year climate normals (NOAA 1991-2020 via CropGraph) — a long-run estimate, unlike gdd_forecast (live forecast) and gdd_history (past season).",
+      parameters: { type: "object", properties: { latitude: num("Latitude"), longitude: num("Longitude"), crop: str("Crop name"), plantDate: str("Planting date YYYY-MM-DD") }, required: ["latitude", "longitude", "crop", "plantDate"] },
+      handler: (a) => gddPredict(a.latitude, a.longitude, a.crop, a.plantDate),
+    },
+    {
+      name: "crop_list",
+      description: "Browse the CropGraph catalog of 5,000+ crops, optionally filtered by category.",
+      parameters: { type: "object", properties: { category: str("Category filter (optional)"), limit: num("Max results (default 10)") } },
+      handler: (a) => cropList({ category: a.category || "", limit: a.limit ?? 10 }),
+    },
+    {
+      name: "pair_check",
+      description: "Check whether two crops grow well together (companionship verdict, mechanism).",
+      parameters: { type: "object", properties: { a: str("First crop"), b: str("Second crop") }, required: ["a", "b"] },
+      handler: (a) => pairCheck(a.a, a.b),
+    },
+    {
+      name: "taxon_lookup",
+      description: "Look up a plant, insect, or pest by name in iNaturalist: scientific name, common names, rank, and where it is documented.",
+      parameters: { type: "object", properties: { name: str("Name to look up, e.g. 'tomato hornworm', 'dandelion'"), limit: num("Max results (default 5)") }, required: ["name"] },
+      handler: (a) => taxonLookup(a.name, { limit: a.limit ?? 5 }),
+    },
+    {
+      name: "observation_search",
+      description: "Search iNaturalist community observations for a taxon — has anyone seen it, and how often. Counts are community sightings, not a survey.",
+      parameters: { type: "object", properties: { name: str("Taxon name"), limit: num("Max results (default 3)") }, required: ["name"] },
+      handler: (a) => observationSearch(a.name, { limit: a.limit ?? 3 }),
+    },
+    {
+      name: "moon_phase",
+      description: "Moon phase for a date (computed astronomically, offline). Lunar planting advice is tradition, not established science — present it as such.",
+      parameters: { type: "object", properties: { date: str("Date YYYY-MM-DD (default: today)") } },
+      handler: (a) => moonPhase(a.date || null),
+    },
+    {
+      name: "almanac_lookup",
+      description: "Search Farmers' Almanac articles (farmersalmanac.com) on a topic and return excerpts. Best-effort web connector — the Almanac has no API. Mixes practical guidance with tradition; cross-check planting dates with frost_dates.",
+      parameters: { type: "object", properties: { topic: str("Topic, e.g. 'when to plant tomatoes', 'moon planting'",) }, required: ["topic"] },
+      handler: (a) => almanacLookup(a.topic),
+    },
+    {
+      name: "historical_weather",
+      description: "Past daily weather for a coordinate (Open-Meteo ERA5 reanalysis): highs/lows, precipitation, frost days. Up to 366 days. Not station observation — reanalysis.",
+      parameters: { type: "object", properties: { latitude: num("Latitude"), longitude: num("Longitude"), startDate: str("Start YYYY-MM-DD"), endDate: str("End YYYY-MM-DD") }, required: ["latitude", "longitude", "startDate", "endDate"] },
+      handler: (a) => historicalWeather(a.latitude, a.longitude, { startDate: a.startDate, endDate: a.endDate }),
+    },
+    {
+      name: "gdd_history",
+      description: "Accumulate growing degree days over a past date range from archive data, with maturity progress for a crop when given.",
+      parameters: { type: "object", properties: { latitude: num("Latitude"), longitude: num("Longitude"), crop: str("Crop name (optional)"), baseF: num("Base temperature °F (default: crop's, or 50)"), startDate: str("Start YYYY-MM-DD"), endDate: str("End YYYY-MM-DD") }, required: ["latitude", "longitude", "startDate", "endDate"] },
+      handler: (a) => gddHistory(a.latitude, a.longitude, { crop: a.crop || "", baseF: a.baseF ?? null, startDate: a.startDate, endDate: a.endDate }),
+    },
+    {
+      name: "sun_info",
+      description: "Sunrise, sunset, and daylight duration for a coordinate (today, or a past date via archive).",
+      parameters: { type: "object", properties: { latitude: num("Latitude"), longitude: num("Longitude"), date: str("Past date YYYY-MM-DD (optional; default today)") }, required: ["latitude", "longitude"] },
+      handler: (a) => sunInfo(a.latitude, a.longitude, { date: a.date || null }),
+    },
+    {
+      name: "compost_ratio",
+      description: "Work out a compost green:brown mix by volume to hit a target C:N ratio, from named materials.",
+      parameters: { type: "object", properties: {
+        greenMaterial: str("e.g. 'fresh grass clippings', 'food scraps', 'manure', 'green leaves'"),
+        greenVolumeCuFt: num("Volume of green material in cubic feet (default 1)"),
+        brownMaterial: str("e.g. 'dry leaves', 'straw', 'cardboard', 'wood chips', 'dry hay'"),
+        targetCN: num("Target C:N ratio (default 30)"),
+      }, required: ["greenMaterial", "brownMaterial"] },
+      handler: (a) => compostRatio({ greenMaterial: a.greenMaterial, greenVolumeCuFt: a.greenVolumeCuFt ?? 1, brownMaterial: a.brownMaterial, targetCN: a.targetCN ?? 30 }),
+    },
+    {
+      name: "lime_calc",
+      description: "Rough lime estimate to raise soil pH, by soil texture. A rule-of-thumb only — recommend a lab soil test for a real recommendation.",
+      parameters: { type: "object", properties: { currentPh: num("Current pH"), targetPh: num("Target pH"), soil: { type: "string", enum: ["sand", "sandy", "loam", "clay", "silt"] }, areaSqFt: num("Area in square feet (default 1000)") }, required: ["currentPh", "targetPh"] },
+      handler: (a) => limeCalc({ currentPh: a.currentPh, targetPh: a.targetPh, soil: a.soil || "loam", areaSqFt: a.areaSqFt ?? 1000 }),
+    },
+    {
+      name: "mulch_calc",
+      description: "How much mulch (cubic yards, or 2-cu-ft bags) covers an area at a given depth.",
+      parameters: { type: "object", properties: { areaSqFt: num("Area in square feet"), depthIn: num("Depth in inches (default 3)") }, required: ["areaSqFt"] },
+      handler: (a) => mulchCalc({ areaSqFt: a.areaSqFt, depthIn: a.depthIn ?? 3 }),
     },
     {
       name: "web_fetch",
