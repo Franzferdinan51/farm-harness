@@ -272,8 +272,11 @@ test("climate: climateGddPredict accumulates GDD from ERA5 normals", async () =>
   assert.equal(r.gddModel.baseTempF, 50);
   assert.ok(r.prediction.estimatedHarvestEarliest);
   assert.ok(r.prediction.estimatedHarvestLatest);
-  assert.match(r.prediction.estimatedHarvestEarliest, new RegExp(`^${endYear}-\\d{2}-\\d{2}$`));
-  // ~9.4 GDD/day → 1200 GDD ≈ 128 days after Oct 1 (crosses into next year, but year window stops Dec 31).
+  // ~9.4 GDD/day: Oct 1 sowing reaches the tomato target late the FOLLOWING spring/summer,
+  // so the predicted harvest must roll its year over instead of printing plantYear.
+  assert.match(r.prediction.estimatedHarvestEarliest, /^\d{4}-\d{2}-\d{2}$/);
+  assert.ok(Date.parse(r.prediction.estimatedHarvestEarliest) > Date.parse(r.plantDate), "harvest after sowing");
+  assert.ok(Date.parse(r.prediction.estimatedHarvestLatest) >= Date.parse(r.prediction.estimatedHarvestEarliest));
   assert.ok(r.prediction.yearsEvaluated >= 1);
   assert.equal(r.prediction.confidence === "moderate" || r.prediction.confidence === "low", true);
 });

@@ -18,6 +18,11 @@ import { setConfigValue, unsetConfigValue } from "./config.js";
 import { listSensors, readSensors, sensorHistory } from "./tools/sensors.js";
 import { dataSourcesSummary, normalizeCountryCode } from "./region.js";
 import { VERSION } from "./version.js";
+import { splitPathArgs } from "./images.js";
+import { copyTextToClipboard } from "./clipboard.js";
+import { writeFileSync, mkdirSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 
 function requirePlace(name, args, cfg) {
   const place = (args || "").trim() || (cfg.place || "").trim();
@@ -258,6 +263,75 @@ export const SLASH_COMMANDS = [
         return;
       }
       ctx.say("system", h.map((p, i) => `${String(i + 1).padStart(2)}  ${p}`).join("\n"));
+    },
+  },
+  {
+    name: "image", aliases: ["img", "attach"], args: "<path>… | clear",
+    description: "Attach photo(s) to your next message (or type @path, drag a file in, or use --image on the CLI)",
+    run: async (args, ctx) => {
+      if (typeof ctx.attachImages !== "function" || typeof ctx.pendingAttachments !== "function") {
+        ctx.say("system", "Image attachment is not available in this mode.");
+        return;
+      }
+      const a = String(args || "").trim();
+      if (!a) {
+        const pending = ctx.pendingAttachments();
+        ctx.say(
+          "system",
+          pending.length
+            ? `Pending photo${pending.length === 1 ? "" : "s"} for your next message:\n${pending.map((p) => "  " + p.label).join("\n")}\n\nAsk your question to send ${pending.length === 1 ? "it" : "them"}; /image clear to drop.`
+            : "No photos attached.\n  /image <path>   attach a photo (or type @path in your message, or drag a file into the window)\n  /paste          grab an image from the clipboard\n  Limits: 4 per message · 10 MB each · .jpg .png .webp .gif .bmp",
+        );
+        return;
+      }
+      if (/^(clear|none|off)$/i.test(a)) {
+        ctx.clearAttachments();
+        ctx.say("system", "Cleared attached photo(s).");
+        return;
+      }
+      const specs = splitPathArgs(a.replace(/^attach\s+/i, ""));
+      const res = ctx.attachImages(specs);
+      for (const e of res.errors || []) ctx.say("error", e.error || `${e.spec}: could not attach`);
+      if (res.added?.length) {
+        ctx.say("system", `Attached: ${res.added.join("   ")}\nAsk your question — it goes with the photo${res.added.length === 1 ? "" : "s"} on your next message.`);
+      } else if (!(res.errors || []).length) {
+        ctx.say("system", "Nothing attached — no image path given (or it was already attached).");
+      }
+    },
+  },
+  {
+    name: "paste", args: "", description: "Grab an image from the system clipboard and attach it to your next message",
+    run: async (_args, ctx) => {
+      if (typeof ctx.pasteImage !== "function") {
+        ctx.say("system", "Clipboard paste is not available in this mode.");
+        return;
+      }
+      const res = await ctx.pasteImage();
+      if (!res?.ok) {
+        ctx.say("error", res?.error || "No image on the clipboard.");
+        return;
+      }
+      ctx.say("system", `Attached from clipboard: ${res.label}\nAsk your question to send it with the photo.`);
+    },
+  },
+  {
+    name: "copy", args: "", description: "Copy the last answer to the system clipboard (backup in ~/.farm-harness/last-copy.txt)",
+    run: async (_args, ctx) => {
+      const text = typeof ctx.lastAnswer === "function" ? ctx.lastAnswer() : "";
+      if (!text) {
+        ctx.say("error", "No answer to copy yet.");
+        return;
+      }
+      const backup = join(homedir(), ".farm-harness", "last-copy.txt");
+      try {
+        mkdirSync(join(homedir(), ".farm-harness"), { recursive: true });
+        writeFileSync(backup, text);
+      } catch {
+        /* non-fatal */
+      }
+      const r = copyTextToClipboard(text);
+      if (r.ok) ctx.say("system", `Copied ${text.length} chars to the clipboard (${r.method}). Backup: ${backup}`);
+      else ctx.say("error", `Clipboard unavailable: ${r.error || "unknown error"}. Saved to ${backup} instead.`);
     },
   },
   {

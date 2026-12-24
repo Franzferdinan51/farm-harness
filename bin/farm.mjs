@@ -29,14 +29,15 @@ import { listSensors, readSensors, sensorHistory, sensorPresets } from "../src/t
 import { addSensor, removeSensor } from "../src/sensors-store.js";
 import { formatSensors, formatSensorHistory } from "../src/format.js";
 import { dataSourcesSummary } from "../src/region.js";
+import { mergeAttachments, slimImages, extractImageRefs, DEFAULT_IMAGE_PROMPT, attachmentLabels } from "../src/images.js";
 
 const KNOWN_COMMANDS = new Set(["exec", "repl", "tools", "doctor", "journal", "config", "setup", "sensors", "help", "version"]);
 
 const USAGE = `Usage:
   farm-harness                         Launch the full-screen TUI (on a terminal)
   farm-harness "<prompt>"              Ask once and print the answer
-  farm-harness exec [--json] [--quiet] "<prompt>"
-                                       Headless mode (JSON includes tool-call names, trace and usage)
+  farm-harness exec [--json] [--quiet] [--image <path>]... "<prompt>"
+                                       Headless mode (JSON includes tool-call names, trace, usage, images)
   farm-harness repl [--plain]          Interactive session (TUI on a terminal, plain REPL when piped)
   farm-harness tools [--search t] [--category c] [--json]
                                        List the farm tools (grouped by category)
@@ -54,6 +55,8 @@ const USAGE = `Usage:
                                        or a DIY HTTP probe) and read it read-only
 
 Global flags (all commands):
+  --image <path>        Attach a photo to your question (repeatable; .jpg .png .webp .gif .bmp).
+                        "@path" inside the prompt, dragging a file in, /image and /paste also work.
   --model <id>          Override the model (default: auto-discover a loaded chat model)
   --base-url <url>      OpenAI-compatible endpoint (default http://127.0.0.1:1234/v1)
   --max-steps <n>       Tool-step budget per question (default 8)
@@ -130,15 +133,37 @@ function exitCodeFor(err) {
 
 // ── one-shot ──
 
+/** Collect --image/--img/--attach flags plus any photo paths typed in the prompt. */
+function collectImages(prompt, flags) {
+  const list = [];
+  for (const key of ["image", "img", "attach"]) {
+    const v = flags[key];
+    if (Array.isArray(v)) list.push(...v);
+    else if (typeof v === "string") list.push(v);
+  }
+  const parsed = extractImageRefs(prompt || "");
+  const all = [...list, ...parsed.specs];
+  const merged = mergeAttachments([], all);
+  let text = parsed.text;
+  if (!text.trim() && merged.attachments.length) text = DEFAULT_IMAGE_PROMPT;
+  return { text, images: merged.attachments, errors: merged.errors, hadRefs: all.length > 0 };
+}
+
 async function runOnce(prompt, { cfg, flags, theme }) {
   const json = Boolean(flags.json);
   const quiet = Boolean(flags.quiet);
   const client = new LLMClient(cfg);
   const t0 = Date.now();
+  const collected = collectImages(prompt, flags);
+  for (const e of collected.errors) errOut(theme.red(`✗ ${e.error}`));
+  if (collected.errors.length && !collected.images.length) return 1;
+  if (collected.images.length && !json && !quiet) errOut(theme.dim(`  ${attachmentLabels(collected.images)}`));
+  const finalPrompt = collected.text || prompt;
   try {
     const result = await runAgent({
       client,
-      prompt,
+      prompt: finalPrompt,
+      images: collected.images,
       systemPrompt: buildSystemPrompt(cfg),
       maxSteps: cfg.maxSteps,
       temperature: cfg.temperature,
@@ -166,6 +191,7 @@ async function runOnce(prompt, { cfg, flags, theme }) {
         })),
         usage: result.usage,
         elapsedMs: result.elapsedMs,
+        images: slimImages(collected.images),
       };
       out(JSON.stringify(payload, null, 2));
     } else {
@@ -522,15 +548,28 @@ async function launchInteractive({ cfg, flags, theme, forcePlain = false }) {
     if (r.ok) cfg = resolveConfig({ env: process.env, flags });
     else return 0;
   }
+  let initialImages = [];
+  const flagSpecs = [];
+  for (const key of ["image", "img", "attach"]) {
+    const v = flags[key];
+    if (Array.isArray(v)) flagSpecs.push(...v);
+    else if (typeof v === "string") flagSpecs.push(v);
+  }
+  if (flagSpecs.length) {
+    const merged = mergeAttachments([], flagSpecs);
+    initialImages = merged.attachments;
+    for (const e of merged.errors) errOut(theme.red(`✗ ${e.error}`));
+    if (initialImages.length) out(`📎 ${initialImages.length} photo${initialImages.length === 1 ? "" : "s"} ready: ${attachmentLabels(initialImages)}`);
+  }
   if (interactive && !forcePlain && !flags.plain) {
     try {
-      await runTui({ client: new LLMClient(cfg), cfg });
+      await runTui({ client: new LLMClient(cfg), cfg, initialImages });
       return 0;
     } catch (err) {
       errOut(theme.dim(`(full-screen TUI unavailable: ${err?.message || err}; using plain REPL)`));
     }
   }
-  await runRepl({ client: new LLMClient(cfg), cfg });
+  await runRepl({ client: new LLMClient(cfg), cfg, initialImages });
   return 0;
 }
 
@@ -589,8 +628,9 @@ async function main() {
       return await cmdSensors(flags, positional, env, theme);
     case "exec": {
       const prompt = positional.slice(1).join(" ").trim();
-      if (!prompt) {
-        errOut("exec needs a prompt: farm-harness exec [--json] \"<prompt>\"");
+      const hasFlagImages = ["image", "img", "attach"].some((k) => (Array.isArray(flags[k]) ? flags[k].length : Boolean(flags[k])));
+      if (!prompt && !hasFlagImages) {
+        errOut("exec needs a prompt: farm-harness exec [--json] [--image <path>] \"<prompt>\"");
         return 1;
       }
       return await runOnce(prompt, { cfg, flags, theme });

@@ -107,6 +107,41 @@ do the same without the model. **Tokens live in environment variables only**
 (`FARM_HA_TOKEN`, `FARM_AMBIENT_APP_KEY`, `FARM_AMBIENT_API_KEY`,
 `FARM_WU_API_KEY`) — the sensor file stores just the env var *names*.
 
+## Photos — show the plant, not just describe it
+
+The grower can attach photos to any question. The image rides along as a real
+multimodal content part (`image_url` data URL) to whatever vision-capable model
+your endpoint serves — no extra service, no dependencies, nothing uploaded
+anywhere except your own model endpoint.
+
+```bash
+farm-harness --image ~/Pictures/leaf.jpg "What is eating the leaf edges?"
+farm-harness exec --json --image a.jpg --image b.png "Compare these two seedlings"
+farm-harness "what pest is on @photos/leaf.jpg?"     # @path inside the prompt
+```
+
+Inside the TUI / REPL:
+
+| Way | What happens |
+|---|---|
+| `/image <path> [more…]` | Attach one or more photos to your next message (`/image clear` drops them) |
+| `/paste` | Grab an image from the system clipboard (screenshot or copied image) and attach it |
+| `/copy` | Copy the last answer to the clipboard (backup at `~/.farm-harness/last-copy.txt`) |
+| Type `@path.png` in your message | That photo is attached and stripped from the question text |
+| Submit only a path | The photo is held as pending; ask your question next and it goes with it |
+
+Limits (same idea as local-grok-cli's attachment guard): `.jpg .jpeg .png .webp
+.gif .bmp` only, **10 MB per photo**, **4 photos per message**, deduplicated by
+path, and references like e-mail addresses (`foo@bar.png`) or remote URLs are
+not treated as local files. Missing, empty, folder or wrong-type paths produce
+a plain error and are not sent. A photo-only prompt sends a sensible default
+question ("Describe what you see in the attached photo… diagnose plant
+problems, pests, damage or equipment issues…"). If the model endpoint rejects
+images, the error tells you what you need (a vision-capable model loaded). The
+system prompt requires the model to actually look at the photo, say when it is
+unclear or too far away, never invent details, never identify people, and keep
+diagnosis organic-first possibilities.
+
 ## Platforms
 
 Works on **macOS, Linux, and Windows 10+** — plain Node ≥ 20 ESM, zero
@@ -133,6 +168,7 @@ TUI (zero dependencies — raw ANSI rendering on the alternate screen):
 - **Slash commands** that skip the model entirely:
   `/weather <place>`, `/alerts <place>`, `/frost <place>`, `/soil <place>`,
   `/sensors`, `/read [name]`, `/senslog [name] [hours]`, `/place [set <place> | clear | setup]`,
+  `/image [path… | clear]`, `/paste`, `/copy`,
   `/moon [date]`, `/journal`, `/tools`, `/doctor`, `/model`, `/usage`, `/history`,
   `/retry`, `/save`, `/new`, `/clear`, `/about`, `/help`, `/exit`.
 
@@ -174,6 +210,19 @@ dates over the bundled catalog), `crop_rotation`, `rotation_check`,
 `pest_intelligence`, `beneficials`, `beneficial_info`, `garden_plan`,
 `gdd_predict` (CropGraph/NOAA in the US, ERA5 normals elsewhere),
 `crop_list`, `pair_check`
+
+The **bundled offline catalog now holds 206 crops**: vegetables, herbs,
+medicinal & pollinator plants, grains & pseudocereals, pulses, cover crops,
+fibre/industrial crops, microgreens, tropical staples (taro, cassava, yam,
+moringa, plantain…), fruit & nut trees/vines/berries, and both **hemp**
+(fibre/oilseed, `hemp`) and **cannabis** (homegrow, `cannabis`). Every record
+carries spacing, depth, days to harvest, germination temp, GDD base/target,
+frost tolerance, pests, companions and notes; perennials are flagged
+(`perennial: true`) and plants are grouped by `category`. Hemp/cannabis notes
+carry the licensing/legality reminder (rules vary by country/state/municipality)
+and the GDD tool declines to invent a target for microgreens (harvested by
+size). Frost/planting windows that wrap the New Year (southern-hemisphere
+summer harvests) now roll over to the correct year.
 
 **Soil & air (3)** — `soil_profile` (SSURGO in the US, ISRIC SoilGrids 250 m
 worldwide with texture class + pH interpretation), `soil_moisture`
@@ -221,8 +270,10 @@ publication), `journal_add`, `journal_list`, `journal_summary`
 ## Tests
 
 ```bash
-npm test          # 96 tests: agent loop, tools, TUI/CLI, global routing,
-                  # setup wizard, sensor parsers + real HTTP mock devices
+npm test          # 106 tests: agent loop, tools, TUI/CLI, global routing,
+                  # setup wizard, sensor parsers + real HTTP mock devices,
+                  # image attachments (multimodal parts, CLI --image, caps),
+                  # 206-crop catalog schema + hemp/cannabis/companion checks
 npm run test:live # 12 live tests against the real public APIs
 farm-harness doctor
 ```
@@ -241,9 +292,11 @@ src/tools/*.js        weather, climate (ERA5 normals), soil (SSURGO + SoilGrids)
                       crops, cropgraph, nws, sensors, growroom, cannaai, vision,
                       plant, almanac, archive, amendments, diagnose, calc,
                       homestead, web
+src/images.js         Photo attachments: @path/quote/bare-path extraction, mime+size caps, data URLs
+src/clipboard.js      Clipboard image read (osascript / PowerShell / xclip) + text copy
 src/sensors-store.js  Sensor source list + JSONL reading log
 src/journal-store.js  Local JSON farm journal (atomic writes)
-src/knowledge/        Bundled offline crops + diagnosis KB
+src/knowledge/        Bundled offline crops (206) + diagnosis KB
 src/prompts.js        Global farm-only system prompt (location-aware)
 src/tui.js, repl.js   Full-screen TUI + plain REPL
 docs/ARCHITECTURE.md  Design notes

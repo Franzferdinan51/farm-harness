@@ -1,6 +1,6 @@
 {
   "name": "farm-harness",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Barebones AI harness for gardeners, homesteaders and farmers \u2014 anywhere in the world. Local-first, OpenAI-compatible, 61 farm-only tools \u2014 no code editing, no shell, no browser \u2014 with a full-screen TUI, token usage, a location setup wizard, country-routed weather alerts (US NWS / Canada ECCC / Europe Meteoalarm), global ERA5 frost dates and SoilGrids soil, grow-room calculators, photo diagnosis, optional CannaAI integration, and read-only connectors for real grow hardware (Ecowitt, Home Assistant, Ambient Weather, Weather Underground, Shelly, Tasmota, DIY HTTP probes).",
   "type": "module",
   "bin": {
@@ -19,7 +19,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test test/agent.test.js test/tools.test.js test/stream.test.js test/enhancements.test.js test/global-sensors.test.js test/live.test.js",
+    "test": "node --test test/agent.test.js test/tools.test.js test/stream.test.js test/enhancements.test.js test/global-sensors.test.js test/images-crops.test.js test/live.test.js",
     "test:live": "LIVE=1 node --test test/live.test.js",
     "doctor": "node bin/farm.mjs doctor",
     "start": "node bin/farm.mjs"

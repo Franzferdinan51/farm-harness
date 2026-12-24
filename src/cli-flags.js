@@ -12,6 +12,9 @@ const BOOLEAN_FLAGS = new Set([
   "no-setup",
 ]);
 
+// Flags that may be given more than once and collect into an array.
+const REPEATABLE_FLAGS = new Set(["image", "img", "attach"]);
+
 export function parseFlags(argv) {
   const flags = {};
   const positional = [];
@@ -20,7 +23,12 @@ export function parseFlags(argv) {
       const key = argv[i].slice(2);
       const next = argv[i + 1];
       if (!BOOLEAN_FLAGS.has(key) && next !== undefined && !next.startsWith("--")) {
-        flags[key] = next;
+        if (REPEATABLE_FLAGS.has(key)) {
+          if (!Array.isArray(flags[key])) flags[key] = [];
+          flags[key].push(next);
+        } else {
+          flags[key] = next;
+        }
         i++;
       } else {
         flags[key] = true;
@@ -38,4 +46,4 @@ export function parseFlags(argv) {
   return { flags, positional };
 }
 
-export { BOOLEAN_FLAGS };
+export { BOOLEAN_FLAGS, REPEATABLE_FLAGS };

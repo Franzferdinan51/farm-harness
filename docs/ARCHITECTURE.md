@@ -82,7 +82,7 @@ stores:  config.js (settings), sensors-store.js (sensors.json + sensor-log.jsonl
    - Soil outside the US (or when SSURGO fails) → SoilGrids, with a note
      explaining the substitution; texture class and a pH interpretation are
      derived from the percentages.
-5. **Honest fallbacks everywhere.** Bundled 48-crop catalog, latitude-only
+5. **Honest fallbacks everywhere.** Bundled 206-crop catalog (incl. hemp, cannabis, perennials, microgreens), latitude-only
    zone estimate (marked low confidence), `coverage:"none"` alerts, and every
    tool result carries `source`.
 6. **Sensor connectors are read-only and local-first.** `src/sensors-store.js`
@@ -132,7 +132,7 @@ stores:  config.js (settings), sensors-store.js (sensors.json + sensor-log.jsonl
 
 ## Verification
 
-- `npm test` — 96 tests, 84 pass, 0 fail, 12 live tests skipped unless
+- `npm test` — 106 tests, 94 pass, 0 fail, 12 live tests skipped unless
   `LIVE=1`: mock-LLM agent loop + streaming, tool registry, CLI/TUI,
   formatters, slash commands, **global routing** (units/hemisphere/alerts/
   SoilGrids/ERA5 frost + GDD fallbacks with stubbed HTTP), **setup wizard**

@@ -26,7 +26,17 @@ import {
 import { createTheme, colorEnabled } from "./theme.js";
 import { createSessionUsage, createUsage, mergeUsage, formatDuration, formatTokens, formatUsage } from "./usage.js";
 import { parseSlashCommand as parseSlash, commandCompletions, runSlashCommand, helpText } from "./commands.js";
+const parseSlashCommandForSubmit = (line) => parseSlash(line);
 import { VERSION } from "./version.js";
+import {
+  extractImageRefs,
+  mergeAttachments,
+  buildUserContent,
+  attachmentLabels,
+  imageErrorHint,
+  DEFAULT_IMAGE_PROMPT,
+} from "./images.js";
+import { readClipboardImage } from "./clipboard.js";
 
 const ESC = "\x1b";
 const RESET = `${ESC}[0m`;
@@ -414,6 +424,7 @@ export async function runTui({
   journal = null,
   historyPath = null,
   color = null,
+  initialImages = [],
 }) {
   const jp = journal || journalPath();
   const theme = createTheme({ color: color === null ? colorEnabled(output) : color });
@@ -450,12 +461,20 @@ export async function runTui({
     turnStartedAt: 0,
     sessionUsage: createSessionUsage(),
     lastPrompt: null,
+    lastImages: [],
+    attachments: [],
+    lastAnswer: "",
     lastTurn: null,
     abort: null,
     viewportH: 10,
     totalLines: 0,
     toolEntries: new Map(),
   };
+
+  if (Array.isArray(initialImages) && initialImages.length) {
+    const seed = mergeAttachments([], initialImages);
+    state.attachments = seed.attachments;
+  }
 
   let finished = false;
   let redrawScheduled = false;
@@ -497,6 +516,9 @@ export async function runTui({
       if (e.kind === "user") {
         const wrapped = textWrap(sanitizeText(e.text), width);
         wrapped.forEach((l, i) => lines.push(i === 0 ? `${theme.paint(["bold", "green"], "❯")} ${l}` : `  ${l}`));
+        if (e.images?.length) {
+          lines.push(`  ${theme.cyan(truncateAnsi(attachmentLabels(e.images), width))}`);
+        }
       } else if (e.kind === "assistant") {
         lines.push(...renderAssistant(e.text, width, theme));
       } else if (e.kind === "tool") {
@@ -561,7 +583,8 @@ export async function runTui({
       }
     }
     if (modelError) return `ready · model discovery failed (${modelError}) — /doctor to check · Ctrl+C to exit`;
-    return "ready · Enter send · Ctrl+J newline · /help commands · Ctrl+C exit";
+    if (state.attachments.length) return `ready · ${state.attachments.length} photo${state.attachments.length === 1 ? "" : "s"} attached to next message · Enter send · /image clear to drop`;
+    return "ready · Enter send · Ctrl+J newline · @path attaches a photo · /help commands · Ctrl+C exit";
   }
 
   function render() {
@@ -571,7 +594,8 @@ export async function runTui({
     const maxInputLines = Math.min(4, Math.max(1, rows - 14));
     const lay = layoutInput(state.input, state.cursor, inputWidth, maxInputLines);
     const inputH = Math.max(1, Math.min(lay.total, maxInputLines));
-    const viewportH = Math.max(1, rows - 4 - inputH);
+    const attachH = state.attachments.length ? 1 : 0;
+    const viewportH = Math.max(1, rows - 4 - inputH - attachH);
     state.viewportH = viewportH;
 
     const body = transcriptLines(cols);
@@ -604,9 +628,13 @@ export async function runTui({
     for (let i = 0; i < viewportH; i++) frame.push(view[i] ?? "");
     // input rule
     frame.push(theme.dim("─".repeat(cols)));
+    if (attachH) {
+      const chips = `📎 ${state.attachments.length} photo${state.attachments.length === 1 ? "" : "s"} ready: ${attachmentLabels(state.attachments)}  (/image clear to drop)`;
+      frame.push("  " + theme.cyan(truncateAnsi(chips, Math.max(10, cols - 4))));
+    }
     // input box
     const visibleInput = lay.lines.slice(lay.windowStart, lay.windowStart + maxInputLines);
-    const placeholder = "Ask about weather, planting, soil, pests, animals…  (/help)";
+    const placeholder = "Ask about weather, planting, soil, pests, animals…  (@path / /image attaches a photo · /help)";
     for (let i = 0; i < inputH; i++) {
       const isPromptRow = lay.windowStart === 0 && i === 0;
       const prefix = isPromptRow ? theme.paint(["bold", "green"], "❯") + " " : "  ";
@@ -626,7 +654,7 @@ export async function runTui({
     out += frame.map((l) => fitLine(l, cols)).join("\r\n");
     out += `${ESC}[?2026l`;
     // cursor position
-    const inputTop = 2 + viewportH + 1; // 0-based row of the first input line
+    const inputTop = 2 + viewportH + 1 + attachH; // 0-based row of the first input line
     const curRow = inputTop + Math.min(inputH - 1, Math.max(0, lay.cursorLine - lay.windowStart));
     const curCol = Math.min(cols, 2 + lay.cursorCol + 1);
     if (!state.busy) out += `${ESC}[${curRow + 1};${curCol}H${ESC}[?25h`;
@@ -687,7 +715,7 @@ export async function runTui({
     const path = join(dir, `farm-${stamp}.md`);
     const lines = [`# Farm Harness transcript — ${new Date().toLocaleString()}`, `model: ${model || "unknown"} · endpoint: ${cfg.baseUrl}`, ""];
     for (const e of state.entries) {
-      if (e.kind === "user") lines.push(`## You\n\n${e.text}\n`);
+      if (e.kind === "user") lines.push(`## You\n\n${e.text}${e.images?.length ? `\n\n_[photos: ${e.images.map((i) => i.filename).join(", ")}]_` : ""}\n`);
       else if (e.kind === "assistant") lines.push(`## Farm Harness\n\n${e.text}\n`);
       else if (e.kind === "tool") lines.push(`- tool: ${e.name}${e.status ? ` (${e.status}${e.ms != null ? `, ${formatDuration(e.ms)}` : ""})` : ""}`);
       else if (e.kind === "error") lines.push(`> error: ${e.text}\n`);
@@ -700,7 +728,7 @@ export async function runTui({
   function historyFromEntries() {
     const h = [];
     for (const e of state.entries) {
-      if (e.kind === "user") h.push({ role: "user", content: e.text });
+      if (e.kind === "user") h.push({ role: "user", content: buildUserContent(e.text, e.images || []) });
       else if (e.kind === "assistant") h.push({ role: "assistant", content: e.text });
     }
     for (let i = h.length - 1; i >= 0; i--) {
@@ -714,7 +742,7 @@ export async function runTui({
 
   // ── turn execution ──
 
-  async function runTurn(prompt) {
+  async function runTurn(prompt, images = []) {
     if (state.running) return;
     state.running = true;
     state.draft = "";
@@ -734,6 +762,7 @@ export async function runTui({
       const result = await runAgent({
         client,
         prompt,
+        images,
         history,
         systemPrompt: buildSystemPrompt(cfg),
         maxSteps: cfg.maxSteps,
@@ -776,6 +805,7 @@ export async function runTui({
       });
       state.draft = "";
       pushEntry("assistant", result.answer);
+      state.lastAnswer = result.answer;
       finalUsage = result.usage || state.turnUsage;
       state.sessionUsage.turns += 1;
       state.sessionUsage.toolCalls += result.toolCalls.length;
@@ -792,7 +822,9 @@ export async function runTui({
         pushEntry("system", "Cancelled — the answer was stopped.");
         state.sessionUsage.turns += 1;
       } else {
-        pushEntry("error", err?.message || String(err));
+        const hint = imageErrorHint(err, images.length);
+        const msg = hint && !String(err?.message || "").includes("vision-capable") ? `${err?.message || String(err)} — ${hint}` : err?.message || String(err);
+        pushEntry("error", msg);
         state.sessionUsage.turns += 1;
       }
       finalUsage = err?.usage || state.turnUsage;
@@ -809,18 +841,17 @@ export async function runTui({
   }
 
   async function submit(line) {
-    const prompt = String(line ?? "").trim();
-    if (!prompt) return;
-    pushEntry("user", prompt);
-    state.scroll = 0;
-    if (state.history[state.history.length - 1] !== prompt) state.history.push(prompt);
-    if (state.history.length > 100) state.history = state.history.slice(-100);
-    state.histIdx = -1;
-    state.histDraft = "";
-    saveHistoryFile(hpath, state.history);
-
-    const slash = parseSlashCommand(prompt);
+    const rawPrompt = String(line ?? "").trim();
+    if (!rawPrompt) return;
+    const slash = parseSlashCommandForSubmit(rawPrompt);
     if (slash) {
+      pushEntry("user", rawPrompt);
+      state.scroll = 0;
+      if (state.history[state.history.length - 1] !== rawPrompt) state.history.push(rawPrompt);
+      if (state.history.length > 100) state.history = state.history.slice(-100);
+      state.histIdx = -1;
+      state.histDraft = "";
+      saveHistoryFile(hpath, state.history);
       setBusy(true, `/${slash.name}…`);
       render();
       try {
@@ -833,8 +864,41 @@ export async function runTui({
       }
       return;
     }
-    state.lastPrompt = prompt;
-    await runTurn(prompt);
+
+    // Photo references typed, pasted (@path, dragged path, quoted path) attach to this message.
+    const parsed = extractImageRefs(rawPrompt);
+    let promptText = parsed.text.trim();
+    if (parsed.specs.length) {
+      const res = slashCtx.attachImages(parsed.specs);
+      for (const e of res.errors || []) pushEntry("error", e.error);
+      if (res.added?.length) pushEntry("system", `Attached: ${res.added.join("   ")}`);
+      if (!promptText) {
+        // Only photo path(s) were submitted: keep them pending until the question arrives.
+        state.input = "";
+        state.cursor = 0;
+        render();
+        return;
+      }
+    }
+
+    const images = state.attachments.slice();
+    if (!promptText) {
+      if (!images.length) return;
+      promptText = DEFAULT_IMAGE_PROMPT;
+    }
+    state.attachments = [];
+
+    pushEntry("user", promptText, images.length ? { images } : {});
+    state.scroll = 0;
+    if (state.history[state.history.length - 1] !== rawPrompt) state.history.push(rawPrompt);
+    if (state.history.length > 100) state.history = state.history.slice(-100);
+    state.histIdx = -1;
+    state.histDraft = "";
+    saveHistoryFile(hpath, state.history);
+
+    state.lastPrompt = promptText;
+    state.lastImages = images;
+    await runTurn(promptText, images);
   }
 
   const slashCtx = {
@@ -858,6 +922,9 @@ export async function runTui({
       state.draft = "";
       state.scroll = 0;
       state.lastPrompt = null;
+      state.lastImages = [];
+      state.attachments = [];
+      state.lastAnswer = "";
       state.lastTurn = null;
       state.sessionUsage = createSessionUsage();
       render();
@@ -868,9 +935,9 @@ export async function runTui({
         pushEntry("error", "Nothing to retry yet.");
         return;
       }
-      pushEntry("user", state.lastPrompt);
+      pushEntry("user", state.lastPrompt, state.lastImages?.length ? { images: state.lastImages } : {});
       state.scroll = 0;
-      await runTurn(state.lastPrompt);
+      await runTurn(state.lastPrompt, state.lastImages || []);
     },
     saveTranscript: () => saveTranscript(),
     setModel: async (id) => {
@@ -880,6 +947,29 @@ export async function runTui({
     },
     usage: () => state.sessionUsage,
     history: () => state.history,
+    lastAnswer: () => state.lastAnswer,
+    pendingAttachments: () => state.attachments.slice(),
+    clearAttachments: () => {
+      state.attachments = [];
+    },
+    attachImages: (specs) => {
+      const before = state.attachments.length;
+      const res = mergeAttachments(state.attachments, specs);
+      state.attachments = res.attachments;
+      render();
+      return { attachmentImages: res.attachments, added: res.attachments.slice(before).map((a) => a.label), errors: res.errors };
+    },
+    pasteImage: () => {
+      const r = readClipboardImage();
+      if (!r.ok) return r;
+      const before = state.attachments.length;
+      const res = mergeAttachments(state.attachments, [r.image.path]);
+      state.attachments = res.attachments;
+      if (res.errors?.length) return { ok: false, error: res.errors[0].error };
+      if (state.attachments.length === before) return { ok: true, label: `${r.image.label} (already attached)` };
+      render();
+      return { ok: true, label: r.image.label };
+    },
   };
 
   // ── keyboard ──

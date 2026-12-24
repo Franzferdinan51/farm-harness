@@ -119,9 +119,10 @@ export async function plantingPlan(lat, lon, { countryCode = "" } = {}) {
       if (ff && ff < lf) ff = mmddToDate(firstFall, year + 1);
       const daysLeft = ff ? Math.round((Date.parse(ff) - Date.parse(lf)) / 86400000) : 200;
       candidates = bundled()
+        .filter((c) => !c.perennial && !c.indoorOnly)
         .map((c) => {
           const w = windowsFromLastFrost(c, lastSpring, year);
-          return { slug: c.slug, commonName: c.commonName, season: c.season, windows: w, daysToHarvest: c.daysToHarvest, frostTolerant: c.frostTolerant };
+          return { slug: c.slug, commonName: c.commonName, season: c.season, category: c.category || null, windows: w, daysToHarvest: c.daysToHarvest, frostTolerant: c.frostTolerant };
         })
         // Keep crops whose frost-relative window makes sense in this growing season.
         .filter((c) => {
@@ -135,9 +136,10 @@ export async function plantingPlan(lat, lon, { countryCode = "" } = {}) {
     } else {
       // Frost-free tropical/subtropical: cool-season crops are the useful answer.
       candidates = bundled()
+        .filter((c) => !c.perennial && !c.indoorOnly)
         .filter((c) => c.season === "cool" || (c.daysToHarvest?.min ?? 200) <= 90)
-        .slice(0, 12)
-        .map((c) => ({ slug: c.slug, commonName: c.commonName, season: c.season, daysToHarvest: c.daysToHarvest, note: "Frost-free climate: year-round window; time it to your wet/dry season." }));
+        .slice(0, 14)
+        .map((c) => ({ slug: c.slug, commonName: c.commonName, season: c.season, category: c.category || null, daysToHarvest: c.daysToHarvest, note: "Frost-free climate: year-round window; time it to your wet/dry season." }));
     }
     return {
       ok: true,
@@ -157,8 +159,9 @@ export async function plantingPlan(lat, lon, { countryCode = "" } = {}) {
     const month = Number(todayISO().slice(5, 7));
     const warmSeason = month >= 4 && month <= 9;
     const candidates = bundled()
+      .filter((c) => !c.perennial && !c.indoorOnly)
       .filter((c) => (warmSeason ? c.season === "warm" : c.season === "cool"))
-      .slice(0, 12)
+      .slice(0, 14)
       .map((c) => ({
         slug: c.slug,
         commonName: c.commonName,

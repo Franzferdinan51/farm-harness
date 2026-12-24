@@ -14,6 +14,15 @@ import { createSessionUsage, createUsage, mergeUsage, formatUsage, formatDuratio
 import { journalPath } from "./journal-store.js";
 import { VERSION } from "./version.js";
 import { buildToolRegistry } from "./tools.js";
+import {
+  extractImageRefs,
+  mergeAttachments,
+  buildUserContent,
+  attachmentLabels,
+  imageErrorHint,
+  DEFAULT_IMAGE_PROMPT,
+} from "./images.js";
+import { readClipboardImage } from "./clipboard.js";
 
 function stateDir() {
   return join(homedir(), ".farm-harness");
@@ -63,6 +72,7 @@ export async function runRepl({
   historyPath = null,
   color = null,
   prompt = "farm> ",
+  initialImages = [],
 } = {}) {
   const jp = journal || journalPath();
   const theme = createTheme({ color: color === null ? colorEnabled(output) : color });
@@ -100,7 +110,13 @@ export async function runRepl({
   const conversation = [];
   const sessionUsage = createSessionUsage();
   const prompts = [];
-  let lastPrompt = null;
+  let lastPrompt = null; // { text, images }
+  let attachments = [];
+  let lastAnswer = "";
+  if (Array.isArray(initialImages) && initialImages.length) {
+    attachments = mergeAttachments([], initialImages).attachments;
+    print(`📎 ${attachments.length} photo${attachments.length === 1 ? "" : "s"} ready: ${attachmentLabels(attachments)}`);
+  }
 
   const print = (text) => output.write(text + "\n");
   const transcript = () => {
@@ -111,7 +127,16 @@ export async function runRepl({
       const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
       const path = join(dir, `farm-${stamp}.md`);
       const lines = [`# Farm Harness transcript — ${new Date().toLocaleString()}`, `model: ${model || "unknown"} · endpoint: ${cfg.baseUrl}`, ""];
-      for (const m of conversation) lines.push(`## ${m.role === "user" ? "You" : "Farm Harness"}\n\n${m.content}\n`);
+      for (const m of conversation) {
+        let body;
+        if (typeof m.content === "string") body = m.content;
+        else {
+          const texts = (m.content || []).filter((p) => p.type === "text").map((p) => p.text).join(" ");
+          const imgs = (m.content || []).filter((p) => p.type === "image_url").length;
+          body = `${texts}${imgs ? `\n\n_[${imgs} photo${imgs === 1 ? "" : "s"} attached]_` : ""}`;
+        }
+        lines.push(`## ${m.role === "user" ? "You" : "Farm Harness"}\n\n${body}\n`);
+      }
       writeFileSync(path, lines.join("\n"));
       return path;
     } catch {
@@ -144,7 +169,7 @@ export async function runRepl({
         print(theme.red("✗ Nothing to retry yet."));
         return;
       }
-      await runTurn(lastPrompt, false);
+      await runTurn(lastPrompt.text, false, lastPrompt.images || []);
     },
     saveTranscript: () => transcript(),
     setModel: async (id) => {
@@ -154,13 +179,34 @@ export async function runRepl({
     },
     usage: () => sessionUsage,
     history: () => prompts,
+    lastAnswer: () => lastAnswer,
+    pendingAttachments: () => attachments.slice(),
+    clearAttachments: () => {
+      attachments = [];
+    },
+    attachImages: (specs) => {
+      const before = attachments.length;
+      const res = mergeAttachments(attachments, specs);
+      attachments = res.attachments;
+      return { attachmentImages: res.attachments, added: res.attachments.slice(before).map((a) => a.label), errors: res.errors };
+    },
+    pasteImage: () => {
+      const r = readClipboardImage();
+      if (!r.ok) return r;
+      const before = attachments.length;
+      const res = mergeAttachments(attachments, [r.image.path]);
+      attachments = res.attachments;
+      if (res.errors?.length) return { ok: false, error: res.errors[0].error };
+      if (attachments.length === before) return { ok: true, label: `${r.image.label} (already attached)` };
+      return { ok: true, label: r.image.label };
+    },
   };
 
-  async function runTurn(promptText, recordUser = true) {
+  async function runTurn(promptText, recordUser = true, images = []) {
     const history = conversation.slice();
     if (recordUser) {
       prompts.push(promptText);
-      conversation.push({ role: "user", content: promptText });
+      conversation.push({ role: "user", content: buildUserContent(promptText, images) });
     }
     const turnStart = Date.now();
     let streamed = false;
@@ -176,6 +222,7 @@ export async function runRepl({
       const result = await runAgent({
         client,
         prompt: promptText,
+        images,
         history,
         systemPrompt: buildSystemPrompt(cfg),
         maxSteps: cfg.maxSteps,
@@ -201,6 +248,7 @@ export async function runRepl({
       ensureNewline();
       if (!streamed) print(result.answer);
       conversation.push({ role: "assistant", content: result.answer });
+      lastAnswer = result.answer;
       mergeUsage(sessionUsage, result.usage || turnUsage);
       sessionUsage.turns += 1;
       sessionUsage.toolCalls += result.toolCalls.length;
@@ -219,7 +267,9 @@ export async function runRepl({
       if (err?.aborted || err?.code === "aborted") {
         print(theme.dim("Cancelled."));
       } else {
-        print(theme.red(`✗ ${err?.message || String(err)}`));
+        const hint = imageErrorHint(err, images.length);
+        const msg = hint && !String(err?.message || "").includes("vision-capable") ? `${err?.message || String(err)} — ${hint}` : err?.message || String(err);
+        print(theme.red(`✗ ${msg}`));
       }
       print("");
       return { ok: false, error: err };
@@ -251,8 +301,32 @@ export async function runRepl({
       if (terminal && !rl.closed) output.write(theme.green(prompt));
       continue;
     }
-    lastPrompt = line;
-    await runTurn(line);
+    const parsed = extractImageRefs(line);
+    let promptText = parsed.text.trim();
+    if (parsed.specs.length) {
+      const before = attachments.length;
+      const res = mergeAttachments(attachments, parsed.specs);
+      attachments = res.attachments;
+      for (const e of res.errors || []) print(theme.red(`✗ ${e.error}`));
+      const added = attachments.slice(before);
+      if (added.length) print(theme.cyan(`📎 Attached: ${added.map((a) => a.label).join("   ")}`));
+      if (!promptText) {
+        print(theme.dim("Ask your question next — the photo(s) ride along with that message (/image clear to drop)."));
+        if (terminal && !rl.closed) output.write(theme.green(prompt));
+        continue;
+      }
+    }
+    const images = attachments.slice();
+    if (!promptText) {
+      if (!images.length) {
+        if (terminal && !rl.closed) output.write(theme.green(prompt));
+        continue;
+      }
+      promptText = DEFAULT_IMAGE_PROMPT;
+    }
+    attachments = [];
+    lastPrompt = { text: promptText, images };
+    await runTurn(promptText, true, images);
     if (terminal && !rl.closed) output.write(theme.green(prompt));
   }
 

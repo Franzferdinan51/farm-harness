@@ -213,6 +213,17 @@ export async function climateGddPredict(lat, lon, crop, plantDate, { years = 5 }
     throw new ToolError("gdd_predict needs plantDate as YYYY-MM-DD", "bad_args");
   }
   const bundled = findBundled(crop);
+  if (bundled && (!bundled.gddToMaturity || bundled.gddToMaturity === 0 || bundled.indoorOnly)) {
+    return {
+      ok: false,
+      error: `${bundled.commonName} is harvested by size (microgreen/shoot), not by accumulated heat — no GDD-to-maturity value exists. Grow it indoors on a tray and cut at the size in crop_info (${bundled.slug}).`,
+      code: "no_gdd",
+      crop,
+      commonName: bundled.commonName,
+      method: "era5-gdd-normals",
+      notes: bundled.notes,
+    };
+  }
   const baseF = bundled?.gddBaseF ?? 50;
   const baseC = ((baseF - 32) * 5) / 9;
   const targetRaw = bundled?.gddToMaturity;
@@ -260,15 +271,19 @@ export async function climateGddPredict(lat, lon, crop, plantDate, { years = 5 }
       if (hitMin === null && cum >= target.min) hitMin = date;
       if (hitMax === null && cum >= target.max) hitMax = date;
     }
-    harvestMin.push(hitMin ? { date: hitMin, doy: dayOfYear(hitMin.slice(5)) } : null);
-    harvestMax.push(hitMax ? { date: hitMax, doy: dayOfYear(hitMax.slice(5)) } : null);
+    // Offsets in days from sowing keep the calendar year honest across New Year
+    // (southern-hemisphere summer harvests and fall-planted crops wrap into plantYear+1).
+    harvestMin.push(hitMin ? { date: hitMin, offset: Math.round((Date.parse(hitMin) - Date.parse(start)) / 86400000) } : null);
+    harvestMax.push(hitMax ? { date: hitMax, offset: Math.round((Date.parse(hitMax) - Date.parse(start)) / 86400000) } : null);
     seasonTries.push({ year: tryYear, gddTotal: round1(gddTotal) });
   }
   const minOk = harvestMin.filter(Boolean);
   const maxOk = harvestMax.filter(Boolean);
-  const medianDoy = (arr) => {
-    const m = median(arr.map((x) => x.doy));
-    return m ? mmddFromDayOfYear(Math.round(m)) : null;
+  // Turn a median day-offset from sowing into a full YYYY-MM-DD date.
+  const startRef = `${plantYear}${plantDate.slice(4)}`;
+  const medianHarvestDate = (arr) => {
+    const m = median(arr.map((x) => x.offset));
+    return m == null || !Number.isFinite(m) ? null : addDays(startRef, Math.max(0, Math.round(m)));
   };
   const out = {
     ok: true,
@@ -281,22 +296,19 @@ export async function climateGddPredict(lat, lon, crop, plantDate, { years = 5 }
     gddModel: {
       baseTempF: baseF,
       gddToMaturity: target,
-      notes: bundled ? `From the bundled crop record (${bundled.commonName}).` : "No bundled crop record — generic defaults (base 50°F, 1200-1800 GDD). Use crop_info for better numbers.",
+      notes:
+        (bundled ? `From the bundled crop record (${bundled.commonName}).` : "No bundled crop record — generic defaults (base 50°F, 1200-1800 GDD). Use crop_info for better numbers.") +
+        (bundled?.perennial ? " Perennial crop: GDD counts the first season from planting; trees/vines take years to reach cropping size (see crop_info notes)." : "") +
+        (bundled?.category === "cannabis" ? " Cannabis/hemp: days and GDD vary widely by variety (autoflower, CBD, fiber vs grain) — check local rules before planting." : ""),
     },
     prediction: {
-      estimatedHarvestEarliest: minOk.length ? medianDoy(minOk) : null,
-      estimatedHarvestLatest: maxOk.length ? medianDoy(maxOk) : null,
+      estimatedHarvestEarliest: minOk.length ? medianHarvestDate(minOk) : null,
+      estimatedHarvestLatest: maxOk.length ? medianHarvestDate(maxOk) : null,
       confidence: minOk.length >= 3 ? "moderate" : "low",
       yearsEvaluated: seasonTries.length,
       note:
         "Median harvest date across reanalysis years at the same calendar plant date. Reanalysis averages, not a station forecast; a cold or hot year will differ.",
     },
   };
-  if (minOk.length) {
-    out.prediction.estimatedHarvestEarliest = `${plantYear}-${medianDoy(minOk)}`;
-  }
-  if (maxOk.length) {
-    out.prediction.estimatedHarvestLatest = `${plantYear}-${medianDoy(maxOk)}`;
-  }
   return out;
 }

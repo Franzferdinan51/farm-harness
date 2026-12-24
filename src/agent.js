@@ -6,6 +6,7 @@ import { ToolError } from "./util.js";
 import { SYSTEM_PROMPT } from "./prompts.js";
 import { buildToolRegistry } from "./tools.js";
 import { createUsage, addUsage, addCall, normalizeUsage, estimateTokens } from "./usage.js";
+import { buildUserContent, imageErrorHint } from "./images.js";
 
 function cancelled() {
   const err = new ToolError("Cancelled", "aborted");
@@ -16,6 +17,7 @@ function cancelled() {
 export async function runAgent({
   client,
   prompt,
+  images = [],
   history = [],
   tools: registry = null,
   maxSteps = 8,
@@ -27,10 +29,11 @@ export async function runAgent({
   const startedAt = Date.now();
   const tools = registry || buildToolRegistry();
   const definitions = tools.definitions();
+  const attached = Array.isArray(images) ? images.filter((i) => i && i.dataUrl) : [];
   const messages = [
     { role: "system", content: systemPrompt },
     ...history,
-    { role: "user", content: prompt },
+    { role: "user", content: buildUserContent(prompt, attached) },
   ];
 
   const toolCallLog = [];
@@ -70,6 +73,11 @@ export async function runAgent({
         e.toolCalls = toolCallLog;
         throw e;
       }
+      const hint = imageErrorHint(err, attached.length);
+      if (hint && !String(err?.message || "").includes("vision-capable")) {
+        err.message = `${err.message} — ${hint}`;
+      }
+      err.images = attached.length;
       throw err;
     }
     if (!stepUsage && message.usage) stepUsage = normalizeUsage(message.usage);
@@ -79,7 +87,9 @@ export async function runAgent({
       addCall(usage);
     } else {
       // Server didn't report usage: estimate so the status line is still honest (~ marked).
-      const promptText = messages.map((m) => (typeof m.content === "string" ? m.content : "")).join("\n");
+      const promptText = messages
+        .map((m) => (typeof m.content === "string" ? m.content : Array.isArray(m.content) ? m.content.filter((p) => p?.type === "text").map((p) => p.text).join(" ") : ""))
+        .join("\n");
       const completionText =
         typeof message.content === "string"
           ? message.content
@@ -136,7 +146,7 @@ export async function runAgent({
     if (!answer.trim()) {
       throw new ToolError("Model returned no content and no tool calls", "empty_response");
     }
-    return { answer, steps, toolCalls: toolCallLog, messages, usage, elapsedMs: Date.now() - startedAt };
+    return { answer, steps, toolCalls: toolCallLog, messages, usage, elapsedMs: Date.now() - startedAt, images: attached.length };
   }
   const err = new ToolError(`Agent stopped: exceeded ${maxSteps} tool steps without a final answer`, "max_steps");
   err.usage = usage;
