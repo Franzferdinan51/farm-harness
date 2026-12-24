@@ -43,6 +43,21 @@ function makeClient() {
   return { client: new LLMClient(cfg), cfg };
 }
 
+/** Launch the TUI on a real terminal; fall back to the readline REPL when
+ *  the terminal can't do raw mode (or when stdout is redirected). */
+async function launchInteractive() {
+  if (process.stdin.isTTY && process.stdout.isTTY) {
+    try {
+      const { client, cfg } = makeClient();
+      await runTui({ client, cfg });
+      return;
+    } catch (err) {
+      console.error(`TUI unavailable (${err.message}); falling back to plain REPL.`);
+    }
+  }
+  await repl();
+}
+
 async function runOnce(prompt, { json = false, onEvent = null } = {}) {
   const { client, cfg } = makeClient();
   const result = await runAgent({
@@ -145,11 +160,9 @@ async function main() {
   const [cmd, ...rest] = argv;
 
   if (!cmd) {
-    // Bare `farm`: launch the TUI when attached to a terminal; print help
-    // when piped/non-interactive.
-    if (process.stdin.isTTY) {
-      const { client, cfg } = makeClient();
-      await runTui({ client, cfg });
+    // Bare `farm`: launch the TUI on a terminal; print help when piped.
+    if (process.stdin.isTTY && process.stdout.isTTY) {
+      await launchInteractive();
     } else {
       console.log(HELP);
     }
@@ -168,12 +181,7 @@ async function main() {
     return;
   }
   if (cmd === "repl") {
-    if (process.stdin.isTTY) {
-      const { client, cfg } = makeClient();
-      await runTui({ client, cfg });
-    } else {
-      await repl();
-    }
+    await launchInteractive();
     return;
   }
   if (cmd === "exec") {

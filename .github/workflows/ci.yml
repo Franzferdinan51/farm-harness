@@ -7,7 +7,11 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -15,5 +19,7 @@ jobs:
           node-version: "22"
       - name: Unit tests
         run: npm test
-      - name: CLI smoke (tools list)
-        run: node bin/farm.mjs tools | grep -q weather_forecast
+      # Platform-independent smoke check: the tool registry must load and
+      # include weather_forecast (no grep / shell-specific tools on Windows).
+      - name: CLI smoke (tool registry)
+        run: node -e "import('./src/tools.js').then(m=>{const names=m.buildToolRegistry().list.map(t=>t.name); if(!names.includes('weather_forecast')) process.exit(1); console.log(names.length+' tools registered')})"

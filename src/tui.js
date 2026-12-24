@@ -384,10 +384,13 @@ export async function runTui({ client, cfg, input = process.stdin, output = proc
     if (state.input) render();
   }
 
-  // Enter alternate screen, hide cursor, take over input.
-  output.write(`${ESC}[?1049h${ESC}[?25l`);
+  // Take over input first; if raw mode is unavailable (some consoles,
+  // redirected stdin), bail before touching the screen so the caller
+  // can fall back to the readline REPL.
+  if (typeof input.setRawMode !== "function") throw new Error("raw mode unsupported by this input stream");
   input.setRawMode(true);
   input.resume();
+  output.write(`${ESC}[?1049h${ESC}[?25l`);
   input.on("data", onKey);
   const onResize = () => render();
   output.on("resize", onResize);

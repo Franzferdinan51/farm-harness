@@ -42,6 +42,24 @@ FARM_MODEL=my-model \
 node bin/farm.mjs exec --json "My tomato leaves are yellowing on the bottom — what's wrong?"
 ```
 
+## Platforms
+
+Works on **macOS, Linux, and Windows 10+** — plain Node ≥ 20 ESM, zero
+dependencies, no platform-specific code paths. The journal lives under
+the user's home directory (`~/.farm-harness/journal.json`, resolved via
+`os.homedir()`), and all HTTP access uses the platform `fetch`.
+
+- `node bin/farm.mjs …` works everywhere (after `npm link` / install,
+  the `farm` bin shim is available too).
+- The full-screen TUI needs a terminal that supports raw mode — on
+  Windows use **Windows Terminal** (or PowerShell 7+). If raw mode is
+  unavailable, the harness falls back automatically to a plain
+  readline REPL, and all headless commands (`exec`, `doctor`, `journal`)
+  work anywhere.
+
+CI runs the unit tests + tool-registry smoke check on all three OSes
+(`ubuntu-latest`, `macos-latest`, `windows-latest`).
+
 ## The TUI
 
 Running `farm` with no arguments on a terminal launches a full-screen
