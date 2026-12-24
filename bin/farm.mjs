@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// farm — barebones CLI for the Farm Harness.
-//   farm "what should I plant near Huber Heights right now?"
-//   farm exec --json "diagnose my tomato leaves..."
-//   farm repl
-//   farm tools
-//   farm doctor
-//   farm journal list | farm journal add --title "..." --type observation
+// farm-harness — barebones CLI for the Farm Harness.
+//   farm-harness "what should I plant near Huber Heights right now?"
+//   farm-harness exec --json "diagnose my tomato leaves..."
+//   farm-harness repl
+//   farm-harness tools
+//   farm-harness doctor
+//   farm-harness journal list | farm-harness journal add --title "..." --type observation
 
 import { createInterface } from "node:readline";
 import { LLMClient, defaultConfig } from "../src/client.js";
@@ -14,18 +14,18 @@ import { buildToolRegistry } from "../src/tools.js";
 import { journalPath, addEntry, listEntries, journalSummary } from "../src/journal-store.js";
 import { geocode, weatherForecast, frostDates } from "../src/tools/weather.js";
 
-const HELP = `farm — AI harness for gardeners, homesteaders & farmers
+const HELP = `farm-harness — AI harness for gardeners, homesteaders & farmers
 
 Usage:
-  farm                       Launch the interactive TUI (terminal)
-  farm "<prompt>"            Ask once and print the answer
-  farm exec [--json] "<prompt>"
-  farm repl                  Interactive session (TUI on a terminal)
-  farm tools                 List the farm tools
-  farm doctor                Check model endpoint + live data sources
-  farm journal list [--type observation] [--plot "Bed 3"] [--limit 20]
-  farm journal summary
-  farm journal add --title "..." [--type observation] [--plot "Bed 3"] [--crop tomato] [--details "..."]
+  farm-harness                       Launch the interactive TUI (terminal)
+  farm-harness "<prompt>"            Ask once and print the answer
+  farm-harness exec [--json] "<prompt>"
+  farm-harness repl                  Interactive session (TUI on a terminal)
+  farm-harness tools                 List the farm tools
+  farm-harness doctor                Check model endpoint + live data sources
+  farm-harness journal list [--type observation] [--plot "Bed 3"] [--limit 20]
+  farm-harness journal summary
+  farm-harness journal add --title "..." [--type observation] [--plot "Bed 3"] [--crop tomato] [--details "..."]
 
 Environment:
   FARM_BASE_URL   OpenAI-compatible endpoint (default http://127.0.0.1:1234/v1, LM Studio)
@@ -160,7 +160,7 @@ async function main() {
   const [cmd, ...rest] = argv;
 
   if (!cmd) {
-    // Bare `farm`: launch the TUI on a terminal; print help when piped.
+    // Bare `farm-harness`: launch the TUI on a terminal; print help when piped.
     if (process.stdin.isTTY && process.stdout.isTTY) {
       await launchInteractive();
     } else {
@@ -188,7 +188,7 @@ async function main() {
     const { flags, positional } = parseFlags(rest);
     const prompt = positional.join(" ").trim();
     if (!prompt) {
-      console.error('Usage: farm exec [--json] "<prompt>"');
+      console.error('Usage: farm-harness exec [--json] "<prompt>"');
       process.exitCode = 1;
       return;
     }
@@ -205,18 +205,18 @@ async function main() {
       console.log(JSON.stringify(journalSummary(jp), null, 2));
     } else if (sub === "add") {
       if (!flags.title) {
-        console.error('Usage: farm journal add --title "..." [--type observation] [--plot "Bed 3"] [--crop tomato] [--details "..."]');
+        console.error('Usage: farm-harness journal add --title "..." [--type observation] [--plot "Bed 3"] [--crop tomato] [--details "..."]');
         process.exitCode = 1;
         return;
       }
       console.log(JSON.stringify(addEntry(jp, { title: flags.title, type: flags.type || "note", plot: flags.plot || "", crop: flags.crop || "", details: flags.details || "" }), null, 2));
     } else {
-      console.error("Usage: farm journal list|summary|add ...");
+      console.error("Usage: farm-harness journal list|summary|add ...");
       process.exitCode = 1;
     }
     return;
   }
-  // Bare prompt: farm "question"
+  // Bare prompt: farm-harness "question"
   await runOnce(argv.join(" ").trim());
 }
 

@@ -28,8 +28,11 @@ distilled down to farming.
 ```bash
 git clone https://github.com/Franzferdinan51/farm-harness.git
 cd farm-harness
-node bin/farm.mjs "What should I plant near Huber Heights, Ohio right now?"
+npm link          # installs the `farm-harness` command
+farm-harness "What should I plant near Huber Heights, Ohio right now?"
 ```
+
+(Without linking, `node bin/farm.mjs …` works the same.)
 
 Requires Node ≥ 20. **Zero dependencies** — no `npm install` needed.
 The model defaults to a local [LM Studio](https://lmstudio.ai) server
@@ -39,7 +42,7 @@ first loaded chat model. Any OpenAI-compatible endpoint works:
 ```bash
 FARM_BASE_URL=http://127.0.0.1:1234/v1 \
 FARM_MODEL=my-model \
-node bin/farm.mjs exec --json "My tomato leaves are yellowing on the bottom — what's wrong?"
+farm-harness exec --json "My tomato leaves are yellowing on the bottom — what's wrong?"
 ```
 
 ## Platforms
@@ -49,8 +52,8 @@ dependencies, no platform-specific code paths. The journal lives under
 the user's home directory (`~/.farm-harness/journal.json`, resolved via
 `os.homedir()`), and all HTTP access uses the platform `fetch`.
 
-- `node bin/farm.mjs …` works everywhere (after `npm link` / install,
-  the `farm` bin shim is available too).
+- `farm-harness …` works everywhere (after `npm link` / install, the
+  `farm-harness` bin shim is available; `node bin/farm.mjs` works too).
 - The full-screen TUI needs a terminal that supports raw mode — on
   Windows use **Windows Terminal** (or PowerShell 7+). If raw mode is
   unavailable, the harness falls back automatically to a plain
@@ -62,7 +65,7 @@ CI runs the unit tests + tool-registry smoke check on all three OSes
 
 ## The TUI
 
-Running `farm` with no arguments on a terminal launches a full-screen
+Running `farm-harness` with no arguments on a terminal launches a full-screen
 TUI (zero dependencies — raw ANSI rendering on the alternate screen):
 
 - **Streaming answers** — tokens render as they arrive, with a live
@@ -74,19 +77,19 @@ TUI (zero dependencies — raw ANSI rendering on the alternate screen):
   `/weather <place>`, `/frost <place>`, `/soil <place>`, `/moon [date]`,
   `/journal`, `/tools`, `/doctor`, `/model`, `/clear`, `/help`, `/exit`.
 
-Piped/non-interactive use (`farm exec`, `farm "<prompt>"`, `farm doctor`,
-`farm journal …`) is unchanged.
+Piped/non-interactive use (`farm-harness exec`, `farm-harness "<prompt>"`,
+`farm-harness doctor`, `farm-harness journal …`) is unchanged.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `farm "<prompt>"` | Ask once, print the answer |
-| `farm exec [--json] "<prompt>"` | Headless mode (JSON includes tool-call names) |
-| `farm repl` | Interactive session |
-| `farm tools` | List the farm tools |
-| `farm doctor` | Check model endpoint + live data sources |
-| `farm journal list\|summary\|add` | Local farm journal (JSON file, no server) |
+| `farm-harness "<prompt>"` | Ask once, print the answer |
+| `farm-harness exec [--json] "<prompt>"` | Headless mode (JSON includes tool-call names) |
+| `farm-harness repl` | Interactive session |
+| `farm-harness tools` | List the farm tools |
+| `farm-harness doctor` | Check model endpoint + live data sources |
+| `farm-harness journal list\|summary\|add` | Local farm journal (JSON file, no server) |
 
 Environment: `FARM_BASE_URL`, `FARM_MODEL`, `FARM_API_KEY`,
 `FARM_JOURNAL` (default `~/.farm-harness/journal.json`), `FARM_MAX_STEPS` (default 8).
@@ -142,7 +145,7 @@ has no API), `journal_add`, `journal_list`, `journal_summary`,
 ```bash
 npm test          # 21 unit tests: mock-LLM agent loop + tool math
 npm run test:live # 12 live tests against the real public APIs
-node bin/farm.mjs doctor
+farm-harness doctor
 ```
 
 ## Layout

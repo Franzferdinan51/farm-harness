@@ -4,6 +4,7 @@
   "description": "Barebones AI harness for gardeners, homesteaders and farmers. Local-first, OpenAI-compatible, farm-only tools — no code editing, no shell, no browser.",
   "type": "module",
   "bin": {
+    "farm-harness": "bin/farm.mjs",
     "farm": "bin/farm.mjs"
   },
   "main": "src/agent.js",

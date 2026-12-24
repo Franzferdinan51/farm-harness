@@ -74,7 +74,7 @@ OpenAI-compatible   ├─ weather.js    Open-Meteo + NWS alerts + CropGraph
    `/journal`, `/tools`, `/doctor`) that call tools directly without
    the model. The client streams SSE (`chatStream`); the agent loop uses
    it when available and falls back to non-streaming `chat()`. Bare
-   `farm` on a TTY launches the TUI; piped/non-TTY use keeps the
+   `farm-harness` on a TTY launches the TUI; piped/non-TTY use keeps the
    readline REPL and the headless subcommands.
 
 ## What is deliberately NOT here
@@ -100,7 +100,7 @@ OpenAI-compatible   ├─ weather.js    Open-Meteo + NWS alerts + CropGraph
   moisture, air quality, CropGraph rotation/pests/beneficials/garden
   plan/climate-normal GDD, iNaturalist taxon lookup, ERA5 history, and
   Almanac lookup. All 12 pass.
-- `node bin/farm.mjs doctor` — end-to-end health check of the model
+- `farm-harness doctor` — end-to-end health check of the model
   endpoint and all live sources.
 - Live LM Studio runs (2026-12-23): a weather/frost/planting question
   used 13 tool calls and returned a correct zone 6b frost-risk table;
